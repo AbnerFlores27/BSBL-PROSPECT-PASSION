@@ -2985,7 +2985,6 @@
     const trackBallBtn = document.getElementById('cage-track-btn');
     const pciModeBtn = document.getElementById('cage-pci-mode-btn');
     const soundBtn = document.getElementById('cage-sound-btn');
-    const studioAskJaxBtn = document.getElementById('studio-ask-jax-btn');
     const studioPresentBtn = document.getElementById('studio-present-btn');
     const pitchNote = document.getElementById('cage-pitch-note');
     const evEl = document.getElementById('hitlab-ev');
@@ -4293,9 +4292,6 @@
         sim.calloutTimer = 2.9;
 
         updateSessionDom(rep);
-        if (studioAskJaxBtn) {
-          studioAskJaxBtn.dataset.jaxPrompt = `I just hit a ${fl.outcome} (${fl.exitVelo} mph EV, ${fl.launchAngle}° launch angle, ${fl.dist} ft) with the ${(BATS[activeBatId] || {}).name || activeBatId}. What mechanical tweak helps me square up more barrels?`;
-        }
         if (parkCompareEl && window.DiamondPhysics && typeof window.DiamondPhysics.compareShotAcrossParks === 'function') {
           if (!fl.fair) {
             parkCompareEl.textContent = 'Foul ball — strike a fair ball to evaluate HR status across 8 benchmark ballparks.';
@@ -4374,9 +4370,6 @@
           sim.calloutText = call.toUpperCase();
           sim.calloutSub = absTime > 0.24 ? (timingErr < 0 ? 'Too Early' : 'Too Late') : 'Missed PCI';
           sim.calloutTimer = 1.4;
-          if (studioAskJaxBtn) {
-            studioAskJaxBtn.dataset.jaxPrompt = `I missed on a ${sim.pitch.mph} mph ${sim.pitch.name} (${sim.calloutSub}). How do I fix my timing and barrel tracking?`;
-          }
           updateSessionDom({ exitVelo: null, launchAngle: null, dist: null, apex: null, hangTime: null, backspinRpm: null, outcome: call, color: '#f87171' });
           if (swingBtn) swingBtn.textContent = 'Throw Pitch';
           return;
@@ -6110,67 +6103,11 @@
       if (cancelBtn) cancelBtn.hidden = true;
     };
 
-    const aiCard = document.getElementById('playbook-ai-card');
-    const aiKicker = document.getElementById('pb-ai-kicker');
-    const aiHeading = document.getElementById('pb-ai-heading');
-    const aiSummary = document.getElementById('pb-ai-summary');
-    const aiTipsWrap = document.getElementById('pb-ai-tips');
-    const aiLinksWrap = document.getElementById('pb-ai-links');
     const prefsCard = document.getElementById('playbook-prefs-card');
     const prefsForm = document.getElementById('playbook-prefs-form');
     const prefsFeedback = document.getElementById('pb-prefs-feedback');
 
-    const loadAiProfile = async () => {
-      if (!aiCard) return;
-      try {
-        const data = await api('/api/onboarding/me');
-        const profile = data && data.profile;
-        if (!profile) {
-          aiCard.hidden = false;
-          if (aiKicker) {
-            aiKicker.textContent = data && data.onboardingSkipped
-              ? 'Skipped Onboarding · Ready Anytime'
-              : 'New Feature · AI Player Checkup';
-          }
-          if (aiHeading) aiHeading.textContent = 'Get Your Personal Swing & Fielding Plan';
-          if (aiSummary) {
-            aiSummary.textContent = data && data.onboardingSkipped
-              ? 'You skipped the initial checkup quiz earlier. Take it whenever you want for custom slow-mo drills and cage bat recommendations, or chat with Coach Jax anytime.'
-              : 'Take our 1-minute AI quiz to get tailored fix tips, slow-mo video links, and a matched 3D cage bat.';
-          }
-          if (aiTipsWrap) {
-            aiTipsWrap.hidden = true;
-            aiTipsWrap.innerHTML = '';
-          }
-          if (aiLinksWrap) aiLinksWrap.innerHTML = '';
-          const retakeBtn = document.getElementById('pb-ai-retake-link');
-          if (retakeBtn) retakeBtn.textContent = 'Take AI Player Quiz';
-          return;
-        }
-        aiCard.hidden = false;
-        if (aiKicker) aiKicker.textContent = `${profile.skillTier} · Readiness ${profile.readinessScore}/100 · IQ ${profile.iqCorrectCount}/${profile.iqTotal}`;
-        if (aiHeading) aiHeading.textContent = profile.headline || 'Your AI Scouting Profile';
-        if (aiSummary) aiSummary.textContent = profile.summary || '';
-        if (aiTipsWrap && Array.isArray(profile.actionableTips) && profile.actionableTips.length) {
-          aiTipsWrap.hidden = false;
-          aiTipsWrap.innerHTML = profile.actionableTips.map((t) => `<li>${escapeHtml(t)}</li>`).join('');
-        }
-        if (aiLinksWrap) {
-          const vids = (profile.videoLinks || []).map(
-            (v) => `<a class="btn btn-secondary btn-sm" href="${escapeHtml(v.url)}">Video: ${escapeHtml(v.title)}</a>`
-          );
-          if (profile.recommendedBatId) {
-            vids.push(`<a class="btn btn-secondary btn-sm" href="index.html?bat=${encodeURIComponent(profile.recommendedBatId)}#gameday-studio">Test Bat: ${escapeHtml((profile.recommendedBatName || '').split(' (')[0])}</a>`);
-          }
-          aiLinksWrap.innerHTML = vids.join('');
-        }
-      } catch {
-        /* ignore */
-      }
-    };
-
     if (!currentUser) {
-      if (aiCard) aiCard.hidden = true;
       if (prefsCard) prefsCard.hidden = true;
       if (loginNote) loginNote.hidden = false;
       if (userBadge) userBadge.hidden = true;
@@ -6451,7 +6388,7 @@
             await syncAuthNav();
           }
           showToast('Account & training preferences saved!');
-          setBanner(prefsFeedback, 'success', 'Saved! Your home cage and Coach Jax context now use these defaults.');
+          setBanner(prefsFeedback, 'success', 'Saved! Your home cage and training preferences now use these defaults.');
         } catch (err) {
           setBanner(prefsFeedback, 'error', err.message || 'Could not update profile.');
         } finally {
@@ -6464,7 +6401,7 @@
       };
     }
 
-    await Promise.all([loadEntries(), loadFavorites(), loadAiProfile()]);
+    await Promise.all([loadEntries(), loadFavorites()]);
   }
 
   /* =========================================================
@@ -6508,8 +6445,6 @@
         showToast('Signed in with Google!');
         if (nextUrl) {
           window.location.href = nextUrl;
-        } else if (msg.needsOnboarding) {
-          window.location.href = 'onboarding.html?welcome=1';
         } else {
           window.location.href = 'playbook.html';
         }
@@ -6736,7 +6671,7 @@
       }
       if (!tipsPreviewEl) return;
       tipsPreviewEl.innerHTML = `
-        <strong>Coach AI Quick Tips (${escapeHtml(guide.title)}):</strong>
+        <strong>Quick Training Tips (${escapeHtml(guide.title)}):</strong>
         <ul>${guide.tips.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}</ul>
         <div style="margin-top:0.25rem;display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;">
           <a href="training.html?clinic=${encodeURIComponent(guide.clinic)}#video-clinic-section" style="font-weight:700;font-size:0.8rem;">Open YouTube Drill Guide &rarr;</a>
@@ -6780,19 +6715,11 @@
       });
     }
 
-    const buildOnboardingUrl = () => {
-      const lvl = skillLevelEl ? skillLevelEl.value : '';
-      const qp = new URLSearchParams({ welcome: '1', focus: selectedAuthFocus });
-      if (lvl) qp.set('level', lvl);
-      return `onboarding.html?${qp.toString()}`;
-    };
-
     const loginForm = document.getElementById('login-form');
     if (loginForm) {
       const errEl = document.getElementById('login-error');
       const userEl = document.getElementById('login-user');
       const rememberCheck = document.getElementById('login-remember');
-      const openQuizCheck = document.getElementById('login-open-quiz');
       const submitBtn = document.getElementById('login-submit-btn') || loginForm.querySelector('button[type="submit"]');
 
       const savedLocal = loadSavedPrefs();
@@ -6835,11 +6762,8 @@
             skillLevel: skillLevelEl ? skillLevelEl.value : '',
             ...(data.user?.preferences || {})
           });
-          const wantsQuiz = openQuizCheck ? openQuizCheck.checked : false;
           if (nextUrl) {
             window.location.href = nextUrl;
-          } else if (wantsQuiz || (data && data.needsOnboarding)) {
-            window.location.href = buildOnboardingUrl();
           } else {
             window.location.href = 'playbook.html';
           }
@@ -6860,7 +6784,6 @@
       const batsEl = document.getElementById('reg-bats');
       const throwsEl = document.getElementById('reg-throws');
       const rememberCheck = document.getElementById('reg-remember');
-      const regSkipQuiz = document.getElementById('reg-skip-quiz');
       const submitBtn = document.getElementById('reg-submit-btn') || regForm.querySelector('button[type="submit"]');
       regForm.onsubmit = async (e) => {
         e.preventDefault();
@@ -6906,350 +6829,16 @@
             skillLevel: skillLevelEl ? skillLevelEl.value : '',
             ...preferences
           });
-          if (regSkipQuiz && regSkipQuiz.checked) {
-            await api('/api/onboarding/skip', { method: 'POST' }).catch(() => {});
-            window.location.href = nextUrl || 'index.html';
-          } else {
-            window.location.href = nextUrl || buildOnboardingUrl();
-          }
+          window.location.href = nextUrl || 'playbook.html';
         } catch (err) {
           setBanner(errEl, 'error', err.message);
           if (submitBtn) {
             submitBtn.disabled = false;
             submitBtn.classList.remove('is-loading');
-            submitBtn.textContent = 'Create Account & Start Quiz';
+            submitBtn.textContent = 'Create Account';
           }
         }
       };
-    }
-  }
-
-  /* =========================================================
-     Coach Jax — Global Conversational Baseball AI Drawer
-     ========================================================= */
-  function initCoachJaxWidget() {
-    if (document.getElementById('coach-jax-launcher')) return;
-
-    const launcher = document.createElement('button');
-    launcher.type = 'button';
-    launcher.id = 'coach-jax-launcher';
-    launcher.className = 'jax-launcher';
-    launcher.setAttribute('aria-haspopup', 'dialog');
-    launcher.setAttribute('aria-expanded', 'false');
-    launcher.innerHTML = `
-      <span class="jax-avatar" aria-hidden="true">JX</span>
-      <span>Ask Coach Jax</span>`;
-
-    const drawer = document.createElement('aside');
-    drawer.id = 'coach-jax-drawer';
-    drawer.className = 'jax-drawer';
-    drawer.setAttribute('role', 'dialog');
-    drawer.setAttribute('aria-modal', 'false');
-    drawer.setAttribute('aria-labelledby', 'jax-drawer-title');
-    drawer.hidden = true;
-    drawer.innerHTML = `
-      <div class="jax-drawer-head">
-        <div style="display:flex;align-items:center;gap:0.65rem;">
-          <span class="jax-avatar jax-avatar--lg" aria-hidden="true">JX</span>
-          <div>
-            <h2 id="jax-drawer-title" style="margin:0;font-size:1.05rem;">Coach Jax</h2>
-            <p style="margin:0;font-size:0.78rem;color:var(--text-secondary);">Beginner &amp; Flaw-Fix Baseball Coach</p>
-          </div>
-        </div>
-        <button type="button" id="jax-close-btn" class="btn btn-ghost btn-sm" aria-label="Close Coach Jax">Close</button>
-      </div>
-      <div class="jax-starter-chips" id="jax-starter-chips">
-        <button type="button" class="jax-chip" data-jax-q="I am a total beginner at baseball. What are the 3 simplest hitting & fielding things to start with?">Beginner Start</button>
-        <button type="button" class="jax-chip" data-jax-q="I keep rolling over pull-side grounders. How do I fix it cleanly?">Fix Rollovers</button>
-        <button type="button" class="jax-chip" data-jax-q="I feel late on fastballs and jam pitches off my hands (bat drag). What drill fixes it?">Fix Bat Drag</button>
-        <button type="button" class="jax-chip" data-jax-q="Give me a quick 10-minute infield glove-work and outfield drop-step routine.">Defense Basics</button>
-        <button type="button" class="jax-chip" data-jax-q="What is the difference between Baum Bat Gold, 2026 The Goods, and Combat Spec-A1?">Bat Fit Advice</button>
-      </div>
-      <div class="jax-messages" id="jax-messages" aria-live="polite"></div>
-      <form class="jax-input-row" id="jax-chat-form" novalidate>
-        <label class="sr-only" for="jax-chat-input">Ask Coach Jax a baseball question</label>
-        <input type="text" id="jax-chat-input" maxlength="1200" placeholder="Ask Coach Jax about beginner basics, swing flaws, fielding, or bats..." autocomplete="off" required>
-        <button type="submit" id="jax-send-btn" class="btn btn-primary btn-sm">Send</button>
-      </form>`;
-
-    document.body.appendChild(launcher);
-    document.body.appendChild(drawer);
-
-    const messagesEl = document.getElementById('jax-messages');
-    const chatForm = document.getElementById('jax-chat-form');
-    const chatInput = document.getElementById('jax-chat-input');
-    const sendBtn = document.getElementById('jax-send-btn');
-    const closeBtn = document.getElementById('jax-close-btn');
-    const chipsWrap = document.getElementById('jax-starter-chips');
-
-    const chatHistory = [
-      {
-        role: 'jax',
-        text: "Hey, I'm Coach Jax! Whether you're brand new to baseball or working through a swing/fielding flaw, tell me what's going on and I'll give you plain-English cues, short 10-minute drills, and real YouTube coaching clips."
-      }
-    ];
-
-    function safeYouTubeHref(url) {
-      return typeof url === 'string' && url.startsWith('https://www.youtube.com/') ? url : '';
-    }
-
-    function safeLocalHref(url) {
-      return typeof url === 'string' && /^(training|detail|index|scenarios|compare|playbook|onboarding)\.html/.test(url) ? url : '';
-    }
-
-    function appendMessageBubble(msg) {
-      const wrap = document.createElement('div');
-      wrap.className = `jax-msg ${msg.role === 'user' ? 'jax-msg--user' : msg.isError ? 'jax-msg--error' : 'jax-msg--jax'}`;
-
-      const bodyP = document.createElement('p');
-      bodyP.className = 'jax-msg-text';
-      bodyP.textContent = msg.text;
-      wrap.appendChild(bodyP);
-
-      if (Array.isArray(msg.actionableTips) && msg.actionableTips.length) {
-        const ul = document.createElement('ul');
-        ul.className = 'jax-tips-list';
-        msg.actionableTips.forEach((tip) => {
-          const li = document.createElement('li');
-          li.textContent = tip;
-          ul.appendChild(li);
-        });
-        wrap.appendChild(ul);
-      }
-
-      const links = [];
-      (msg.videoLinks || []).forEach((v) => {
-        const href = safeLocalHref(v.url);
-        if (href) links.push({ label: `Drill Guide: ${v.title}`, href, external: false });
-      });
-      (msg.recommendedScenarios || []).forEach((s) => {
-        const href = safeLocalHref(s.url);
-        if (href) links.push({ label: `Rule Lesson: ${s.title}`, href, external: false });
-      });
-      (msg.youtubeLinks || []).forEach((y) => {
-        const href = safeYouTubeHref(y.url);
-        if (href) links.push({ label: `YouTube: ${y.label}`, href, external: true });
-      });
-      if (msg.recommendedBatId && msg.recommendedBatName) {
-        links.push({
-          label: `Test ${msg.recommendedBatName.split(' (')[0]} in 3D`,
-          href: `index.html?bat=${encodeURIComponent(msg.recommendedBatId)}#gameday-studio`,
-          external: false
-        });
-      }
-
-      if (links.length) {
-        const linkRow = document.createElement('div');
-        linkRow.className = 'jax-links-row';
-        links.forEach((lnk) => {
-          const a = document.createElement('a');
-          a.className = 'jax-link-card';
-          a.href = lnk.href;
-          a.textContent = lnk.label;
-          if (lnk.external) {
-            a.target = '_blank';
-            a.rel = 'noopener noreferrer';
-          }
-          linkRow.appendChild(a);
-        });
-        wrap.appendChild(linkRow);
-      }
-
-      if (Array.isArray(msg.webSources) && msg.webSources.length) {
-        const validSources = msg.webSources.filter((s) => s && typeof s.url === 'string' && /^https:\/\//i.test(s.url));
-        if (validSources.length) {
-          const srcBox = document.createElement('div');
-          srcBox.className = 'jax-sources-box';
-          const srcTitle = document.createElement('div');
-          srcTitle.className = 'jax-sources-title';
-          srcTitle.textContent = 'Verified Web Scouting Sources';
-          srcBox.appendChild(srcTitle);
-          validSources.slice(0, 4).forEach((src) => {
-            const a = document.createElement('a');
-            a.className = 'jax-source-link';
-            a.href = src.url;
-            a.target = '_blank';
-            a.rel = 'noopener noreferrer';
-            a.textContent = src.title || src.url.replace(/^https?:\/\//i, '').slice(0, 56);
-            srcBox.appendChild(a);
-          });
-          wrap.appendChild(srcBox);
-        }
-      }
-
-      if (Array.isArray(msg.followUpPrompts) && msg.followUpPrompts.length) {
-        const fuRow = document.createElement('div');
-        fuRow.className = 'jax-followup-row';
-        msg.followUpPrompts.slice(0, 3).forEach((prompt) => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'jax-followup-chip';
-          btn.textContent = prompt;
-          btn.addEventListener('click', () => sendJaxQuestion(prompt));
-          fuRow.appendChild(btn);
-        });
-        wrap.appendChild(fuRow);
-      }
-
-      messagesEl.appendChild(wrap);
-      messagesEl.scrollTop = messagesEl.scrollHeight;
-    }
-
-    appendMessageBubble(chatHistory[0]);
-
-    function openDrawer(prefillPrompt) {
-      drawer.hidden = false;
-      launcher.setAttribute('aria-expanded', 'true');
-      if (prefillPrompt) {
-        sendJaxQuestion(prefillPrompt);
-        return;
-      }
-      if (chatInput) chatInput.focus();
-    }
-
-    function closeDrawer() {
-      drawer.hidden = true;
-      launcher.setAttribute('aria-expanded', 'false');
-    }
-
-    launcher.addEventListener('click', () => {
-      if (drawer.hidden) openDrawer();
-      else closeDrawer();
-    });
-    if (closeBtn) closeBtn.addEventListener('click', closeDrawer);
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !drawer.hidden) closeDrawer();
-    });
-    document.addEventListener('click', (e) => {
-      const trigger = e.target.closest('[data-open-jax]');
-      if (trigger) {
-        openDrawer(trigger.dataset.jaxPrompt || '');
-      }
-    });
-
-    let sending = false;
-    async function sendJaxQuestion(text) {
-      const clean = String(text || '').trim();
-      if (!clean || sending) return;
-      sending = true;
-      if (chatInput) chatInput.value = '';
-      if (sendBtn) {
-        sendBtn.disabled = true;
-        sendBtn.textContent = '...';
-      }
-
-      const userMsg = { role: 'user', text: clean };
-      chatHistory.push(userMsg);
-      appendMessageBubble(userMsg);
-
-      const typingEl = document.createElement('div');
-      typingEl.className = 'jax-msg jax-msg--jax jax-msg--typing';
-      typingEl.textContent = 'Coach Jax is reviewing your mechanics...';
-      messagesEl.appendChild(typingEl);
-      messagesEl.scrollTop = messagesEl.scrollHeight;
-
-      let baselineContext = '';
-      try {
-        const diagRaw = localStorage.getItem('diamondiq_diag_report');
-        if (diagRaw) {
-          const diag = JSON.parse(diagRaw);
-          if (diag && diag.summary) {
-            baselineContext = `${diag.summary.headline || ''} (${diag.summary.archetype || ''} · Level: ${diag.summary.levelLabel || ''})`;
-          }
-        } else {
-          const focusRaw = localStorage.getItem('diamondiq_auth_focus');
-          if (focusRaw) {
-            const af = JSON.parse(focusRaw);
-            if (af && af.focus) baselineContext = `Focus: ${af.focus} · Level: ${af.level || ''}`;
-          }
-        }
-      } catch {
-        baselineContext = '';
-      }
-      const cageContext = typeof window.__diamondiqCageContext === 'function' ? window.__diamondiqCageContext() : '';
-
-      const historySnapshot = chatHistory.slice(-10).map((m) => ({ role: m.role, text: m.text }));
-      try {
-        const res = await api('/api/ai/jax', {
-          method: 'POST',
-          timeoutMs: 8500,
-          body: JSON.stringify({
-            message: clean,
-            baselineContext,
-            cageContext,
-            history: historySnapshot
-          })
-        });
-        typingEl.remove();
-        const jaxMsg = {
-          role: 'jax',
-          text: res.reply || 'Keep your hands inside the ball and drive cleanly through center field.',
-          actionableTips: res.actionableTips || [],
-          videoLinks: res.videoLinks || [],
-          recommendedScenarios: res.recommendedScenarios || [],
-          youtubeLinks: res.youtubeLinks || [],
-          recommendedBatId: res.recommendedBatId || '',
-          recommendedBatName: res.recommendedBatName || '',
-          webSources: res.webSources || [],
-          followUpPrompts: res.followUpPrompts || []
-        };
-        chatHistory.push({ role: 'jax', text: jaxMsg.text });
-        appendMessageBubble(jaxMsg);
-      } catch (err) {
-        typingEl.remove();
-        const localFallback =
-          typeof window !== 'undefined' && window.DiamondJax && typeof window.DiamondJax.buildLocalJaxResponse === 'function'
-            ? window.DiamondJax.buildLocalJaxResponse(clean, {
-                baselineContext,
-                cageContext,
-                history: historySnapshot
-              })
-            : null;
-        if (localFallback && localFallback.reply) {
-          const jaxMsg = {
-            role: 'jax',
-            text: localFallback.reply,
-            actionableTips: localFallback.actionableTips || [],
-            videoLinks: localFallback.videoLinks || [],
-            recommendedScenarios: localFallback.recommendedScenarios || [],
-            youtubeLinks: localFallback.youtubeLinks || [],
-            recommendedBatId: localFallback.recommendedBatId || '',
-            recommendedBatName: localFallback.recommendedBatName || '',
-            webSources: localFallback.webSources || [],
-            followUpPrompts: localFallback.followUpPrompts || []
-          };
-          chatHistory.push({ role: 'jax', text: jaxMsg.text });
-          appendMessageBubble(jaxMsg);
-        } else {
-          appendMessageBubble({
-            role: 'jax',
-            isError: true,
-            text: err && err.message ? err.message : 'Coach Jax could not connect right now. Check server configuration and try again.'
-          });
-        }
-      } finally {
-        sending = false;
-        if (sendBtn) {
-          sendBtn.disabled = false;
-          sendBtn.textContent = 'Send';
-        }
-        if (chatInput && !drawer.hidden) chatInput.focus();
-      }
-    }
-
-    if (chipsWrap) {
-      chipsWrap.addEventListener('click', (e) => {
-        const chip = e.target.closest('[data-jax-q]');
-        if (!chip) return;
-        sendJaxQuestion(chip.dataset.jaxQ);
-      });
-    }
-
-    if (chatForm) {
-      chatForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        if (chatInput) sendJaxQuestion(chatInput.value);
-      });
     }
   }
 
@@ -7299,6 +6888,5 @@
     await initDetailPage();
     await initComparePage();
     await initPlaybookPage();
-    initCoachJaxWidget();
   });
 })();

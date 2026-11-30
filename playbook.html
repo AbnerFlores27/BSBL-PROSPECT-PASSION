@@ -12,7 +12,6 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
-<script src="jax-engine.js" defer></script>
 <script src="ui.js" defer></script>
 </head>
 <body>
@@ -72,23 +71,6 @@
     <a href="login.html" style="font-weight:700;margin-left:0.4rem;">Log In</a> ·
     <a href="register.html" style="font-weight:700;">Sign Up</a>
   </p>
-
-  <section id="playbook-ai-card" class="card" hidden style="margin-bottom:1.5rem;" aria-labelledby="pb-ai-heading">
-    <div class="playbook-ai-head">
-      <div>
-        <div class="kicker-line" id="pb-ai-kicker">AI Player Checkup Profile</div>
-        <h2 id="pb-ai-heading" style="margin-bottom:0.25rem;">Your Personal Scouting Plan</h2>
-        <p id="pb-ai-summary" style="margin-bottom:0;color:var(--text-secondary);"></p>
-      </div>
-      <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">
-        <a href="onboarding.html" id="pb-ai-retake-link" class="btn btn-primary btn-sm">Retake AI Checkup Quiz</a>
-        <button type="button" class="btn btn-secondary btn-sm" data-open-jax data-jax-prompt="Look at my scouting plan and give me a quick 15-minute cage + fielding practice routine.">Ask Coach Jax</button>
-        <a href="training.html" class="btn btn-secondary btn-sm">Open Training Lab</a>
-      </div>
-    </div>
-    <ul id="pb-ai-tips" class="ob-tips-list" style="margin-bottom:0.9rem;" hidden></ul>
-    <div id="pb-ai-links" class="pb-ai-links-grid"></div>
-  </section>
 
   <section id="playbook-prefs-card" class="card" hidden style="margin-bottom:1.5rem;" aria-labelledby="pb-prefs-heading">
     <div class="playbook-ai-head" style="margin-bottom:0.85rem;">

@@ -764,7 +764,7 @@
         { key: 'a', text: 'Watching a real coach demonstrate a short drill on YouTube', tags: { learnStyle: 'Real Coach YouTube Clips' } },
         { key: 'b', text: 'Jumping straight into reps on a tee or in the 3D Simulator', tags: { learnStyle: 'Hands-On Reps & 3D Cage' } },
         { key: 'c', text: 'Short 3-step checklists saved on my phone before practice', tags: { learnStyle: 'Short 3-Cue Checklists' } },
-        { key: 'd', text: 'Talking through specific game situations with a coach (Coach Jax)', tags: { learnStyle: '1-on-1 Coaching Q&A' } }
+        { key: 'd', text: 'Talking through specific game situations with a coach', tags: { learnStyle: '1-on-1 Coaching Q&A' } }
       ]
     },
     {
@@ -1153,7 +1153,6 @@
           <div style="display:flex;flex-wrap:wrap;gap:0.55rem;">
             <button type="button" id="save-report-playbook-btn" class="btn btn-primary btn-sm">Save Baseline to My Playbook</button>
             <a class="btn btn-secondary btn-sm" href="index.html?bat=${encodeURIComponent(report.recBatId)}#gameday-studio">Try ${report.recBat.name.split(' ')[0]} in 3D Stadium</a>
-            <button type="button" class="btn btn-ghost btn-sm" data-open-jax data-jax-prompt="Here is my 28-Q baseline: ${report.archetypeTitle}. Main goal: ${report.goal}. Weekly setup: ${report.gearSetup} (${report.freq}). Give me a simple Day 1 practice plan.">Ask Coach Jax About My Baseline</button>
           </div>
         </div>
 

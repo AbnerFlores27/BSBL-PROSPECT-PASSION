@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>DiamondIQ — Home</title>
-<meta name="description" content="Interactive 3D baseball simulator, biomechanical drill video clinic, 5-expert play breakdowns, and AI player diagnostic quiz.">
+<meta name="description" content="Interactive 3D baseball simulator, biomechanical drill video clinic, and 5-expert play breakdowns.">
 <script>
 (function(){try{if(localStorage.getItem('diamondiq_theme')!=='light')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
 </script>
@@ -22,7 +22,6 @@
 </script>
 <script type="module" src="stadium3d.js"></script>
 <script src="physics.js" defer></script>
-<script src="jax-engine.js" defer></script>
 <script src="ui.js" defer></script>
 </head>
 <body>
@@ -77,7 +76,6 @@
       </h1>
       <div class="hero-facility-actions">
         <a class="btn btn-primary btn-pill" href="#gameday-studio" id="hero-open-hitlab">Launch 3D Studio</a>
-        <button type="button" class="btn btn-outline-light btn-pill" data-open-jax data-jax-prompt="Give me a quick 3-step hitting & fielding checkup to start today's session.">Ask Coach Jax</button>
       </div>
     </div>
   </div>
@@ -113,7 +111,6 @@
         <a class="btn btn-secondary btn-sm" href="#gameday-studio" id="hero-open-featured">Play Diagram</a>
         <a class="btn btn-secondary btn-sm" href="training.html">YouTube &amp; 28-Q Quiz</a>
         <a class="btn btn-ghost btn-sm" href="scenarios.html">All 8 Plays</a>
-        <a class="btn btn-primary btn-sm" href="onboarding.html">AI Checkup</a>
       </div>
     </div>
   </div>
@@ -131,7 +128,6 @@
           <button type="button" class="segmented-btn" data-studio="hitlab" aria-pressed="true">3D Ballpark &amp; Rapsodo</button>
           <button type="button" class="segmented-btn" data-studio="play" aria-pressed="false">Featured Play: Force vs. Tag</button>
         </div>
-        <button type="button" id="studio-ask-jax-btn" class="btn btn-secondary btn-sm" data-open-jax data-jax-prompt="Analyze my current cage setup and give me 2 actionable swing cues.">Ask Coach Jax</button>
         <button type="button" id="studio-present-btn" class="btn btn-secondary btn-sm" aria-pressed="false" title="Expand 3D Stadium & Telemetry for Classroom Projector">Present Mode</button>
       </div>
     </div>
@@ -611,7 +607,7 @@
           <div>
             <div class="meta-line">Your Account &amp; Saved Quiz</div>
             <h3>My Playbook</h3>
-            <p style="color:var(--text-secondary);margin-bottom:0;">Write, edit, and organize your own game-day notes, AI checkup results, and favorite plays.</p>
+            <p style="color:var(--text-secondary);margin-bottom:0;">Write, edit, and organize your own game-day notes and favorite plays.</p>
           </div>
           <a class="btn btn-secondary btn-sm" href="playbook.html" style="align-self:flex-start;">Open Playbook</a>
         </article>

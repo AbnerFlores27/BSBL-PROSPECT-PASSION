@@ -142,7 +142,7 @@ When `process.env.DATABASE_URL` is set (Replit PostgreSQL), `db.js` initializes 
 ### Added Beyond Original v8.0 MVP
 - **3D Stadium & Cage Simulator (`stadium3d.js` + `index.html` + `ui.js`):** Interactive Three.js ballpark simulator across 3 college/practice venues (`LSU Alex Box`, `Vandy Hawkins`, `Pro D1 Cage`), 5 physics-calibrated BBCOR/wood bats (`cor`, `moi`, `taperSharpness`, `launchLift`), lefty/righty (`RHB`/`LHB` & `RHP`/`LHP`) batter and pitcher mirroring, and a dynamic `Ball Track` chase camera framing both the mid-air baseball and landing target beacon.
 - **Animated Rapsodo Telemetry (`ui.js`):** Animated 2D Side-Arc trajectory comet + apex marker, Strike-Zone Pitch Break & sweeping Spin Axis Clock dial, Field Spray laser tracer + impact ripple, and live numeric stat rollups.
-- **Training Lab, Quizzes & Onboarding (`training.html`, `drills-quiz.js`, `onboarding.html`, `onboarding.js`, `login.html`, `register.html`):** Interactive animated mechanics clinics, 20-question Hitting/Fielding Diagnostic Quiz, and a 3-question scored Baseball Login/Sign-Up Quiz with instant coaching feedback.
+- **Training Lab & Quizzes (`training.html`, `drills-quiz.js`, `login.html`, `register.html`):** Interactive animated mechanics clinics, a 20-question Hitting/Fielding Diagnostic Quiz, and a 3-question Baseball Login/Sign-Up Quiz with instant coaching feedback.
 
 ### What's Next on the Requirements
 1. **Production PostgreSQL Attachment:** Provision and bind `process.env.DATABASE_URL` in the target deployment environment (currently falls back seamlessly to local persistence when `DATABASE_URL` is unset).

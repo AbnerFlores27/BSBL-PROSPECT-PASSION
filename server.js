@@ -208,6 +208,16 @@ function requireAuth(req, res, next) {
 
 app.use('/api', attachUser);
 
+// Keep old AI/checkup URLs from invoking the retired Coach Jax endpoints.
+app.use(['/api/ai', '/api/onboarding'], (_req, res) => {
+  res.status(410).json({ error: 'This feature is no longer available.' });
+});
+
+// Older bookmarks to the checkup now return to the main site.
+app.get('/onboarding.html', (_req, res) => {
+  res.redirect(302, '/index.html');
+});
+
 /* =========================================================
    Health & Dashboard Stats
    ========================================================= */
@@ -266,7 +276,7 @@ app.post('/api/auth/register', async (req, res, next) => {
     });
     const token = await store.createSession(user.id);
     setSessionCookie(req, res, token);
-    return res.status(201).json({ user, sessionToken: token, isNewUser: true, needsOnboarding: true });
+    return res.status(201).json({ user, sessionToken: token, isNewUser: true, needsOnboarding: false });
   } catch (err) {
     if (err.code === 'CONFLICT') {
       return res.status(409).json({ error: err.message });
@@ -298,7 +308,7 @@ app.post('/api/auth/login', async (req, res, next) => {
     return res.json({
       user,
       sessionToken: token,
-      needsOnboarding: !user.hasOnboarding && !user.onboardingSkipped
+      needsOnboarding: false
     });
   } catch (err) {
     return next(err);
@@ -402,16 +412,16 @@ function escapeHtmlAttr(str) {
     .replace(/'/g, '&#39;');
 }
 
-function renderOAuthResultHtml({ ok, needsOnboarding, error }) {
+function renderOAuthResultHtml({ ok, error }) {
   const payload = ok
-    ? { type: 'OAUTH_AUTH_SUCCESS', needsOnboarding: Boolean(needsOnboarding) }
+    ? { type: 'OAUTH_AUTH_SUCCESS' }
     : { type: 'OAUTH_AUTH_ERROR', error: String(error || 'Google sign-in failed.') };
   const safeJson = JSON.stringify(payload).replace(/</g, '\\u003c').replace(/>/g, '\\u003e');
   const titleText = ok ? 'Signed in to DiamondIQ' : 'Google Sign-In Issue';
   const msgText = ok
     ? 'Sign-in complete! Returning you to DiamondIQ...'
     : String(error || 'Google sign-in could not be completed.');
-  const fallbackHref = ok ? (needsOnboarding ? '/onboarding.html?welcome=1' : '/playbook.html') : '/login.html';
+  const fallbackHref = ok ? '/playbook.html' : '/login.html';
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -441,7 +451,7 @@ function renderOAuthResultHtml({ ok, needsOnboarding, error }) {
         }
       } catch (e) {}
       if (data.type === 'OAUTH_AUTH_SUCCESS') {
-        window.location.replace(data.needsOnboarding ? '/onboarding.html?welcome=1' : '/playbook.html');
+        window.location.replace('/playbook.html');
       }
     })();
   </script>
@@ -550,7 +560,7 @@ app.get(['/auth/callback', '/auth/callback/'], async (req, res) => {
       throw new Error('Could not load your Google email and profile.');
     }
 
-    const { user, isNewUser } = await store.upsertGoogleUser({
+    const { user } = await store.upsertGoogleUser({
       uid: String(profile.sub),
       email: String(profile.email),
       displayName: String(profile.name || profile.given_name || profile.email.split('@')[0])
@@ -558,8 +568,7 @@ app.get(['/auth/callback', '/auth/callback/'], async (req, res) => {
     const sessionToken = await store.createSession(user.id);
     setSessionCookie(req, res, sessionToken);
 
-    const needsOnboarding = Boolean(isNewUser || (!user.hasOnboarding && !user.onboardingSkipped));
-    return res.send(renderOAuthResultHtml({ ok: true, needsOnboarding }));
+    return res.send(renderOAuthResultHtml({ ok: true }));
   } catch (err) {
     console.error('Google OAuth callback error:', err && err.message ? err.message : err);
     return res.status(502).send(renderOAuthResultHtml({ ok: false, error: err && err.message ? err.message : 'Google authentication failed.' }));
