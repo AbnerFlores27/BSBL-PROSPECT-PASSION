@@ -112,19 +112,27 @@
   }
 
   async function api(url, options = {}) {
+    const { timeoutMs = 0, ...fetchOpts } = options;
+    const ctrl = timeoutMs > 0 && typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
     const config = {
       credentials: 'same-origin',
-      ...options,
-      headers: getAuthHeaders(options.headers || {})
+      ...fetchOpts,
+      headers: getAuthHeaders(fetchOpts.headers || {})
     };
-    const res = await fetch(url, config);
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      const err = new Error(data.error || `Request failed (${res.status})`);
-      err.status = res.status;
-      throw err;
+    if (ctrl && !config.signal) config.signal = ctrl.signal;
+    try {
+      const res = await fetch(url, config);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const err = new Error(data.error || `Request failed (${res.status})`);
+        err.status = res.status;
+        throw err;
+      }
+      return data;
+    } finally {
+      if (timer) clearTimeout(timer);
     }
-    return data;
   }
 
   function showToast(message) {
@@ -2139,7 +2147,7 @@
         name: 'Fenway Park (Boston)',
         dimsLabel: 'Fenway Park · 310 LF · 390 CF · 302 RF',
         photo: '/assets/aistudio/IMG_0506_bfc5fffd.jpeg',
-        defaultLighting: 'night',
+        defaultLighting: 'day',
         landmarkNote: '37-ft Green Monster, Citgo sign, Pesky Pole (302 RF), manual scoreboard.',
         skyTop: '#071426',
         skyMid: '#132a4a',
@@ -2192,7 +2200,7 @@
         dimsLabel: 'Coors Field · 347 LF · 415 CF · 350 RF',
         photo: '/assets/aistudio/IMG_0508_5a15be2a.jpeg',
         defaultLighting: 'day',
-        landmarkNote: 'Mile High thin air (0.84x drag), purple upper deck, CF waterfall & Rockpile.',
+        landmarkNote: 'Blake St red brick, forest-green trusses, Clock Tower, Purple Row 20, Rockpile waterfall & RF The Rooftop.',
         skyTop: '#0b1838',
         skyMid: '#1e3a6e',
         skyLow: '#5c4b6e',
@@ -2269,7 +2277,7 @@
         name: 'Yankee Stadium (NY)',
         dimsLabel: 'Yankee Stadium · 318 LF · 408 CF · 314 RF',
         photo: '/assets/aistudio/IMG_0511_4d58708b.jpeg',
-        defaultLighting: 'day',
+        defaultLighting: 'golden',
         landmarkNote: 'Iconic white roof frieze, Monument Park CF batter eye, 314-ft RF Short Porch.',
         skyTop: '#061121',
         skyMid: '#122645',
@@ -2296,8 +2304,8 @@
         dimsLabel: 'SDSU Tony Gwynn · 340 LF · 412 CF · 340 RF',
         photo: '/assets/aistudio/IMG_0498_2fe12e03.jpeg',
         altPhoto: '/assets/aistudio/IMG_0499_47cd7efb.jpeg',
-        defaultLighting: 'night',
-        landmarkNote: 'RF Wall of Fame mural (Strasburg #37, Gwynn #19, Lee) above enclosed RF bullpen, Zura Hall LF tower, RCF videoboard.',
+        defaultLighting: 'day',
+        landmarkNote: 'RF Wall of Fame mural (Strasburg #37, Gwynn #19, Lee) above enclosed RF bullpen, Zura Hall LF tower, Mission dorms & RCF videoboard.',
         skyTop: '#071528',
         skyMid: '#132d50',
         skyLow: '#2b547e',
@@ -2320,7 +2328,7 @@
         name: 'Caesar Uyesaka Stadium (UCSB)',
         dimsLabel: 'Caesar Uyesaka (UCSB) · 335 LF · 400 CF · 335 RF',
         photo: '/assets/aistudio/IMG_0500_d2b92263.webp',
-        defaultLighting: 'golden',
+        defaultLighting: 'day',
         landmarkNote: 'Gauchos navy wall, eucalyptus windbreak trees, Santa Ynez coastal mountains.',
         skyTop: '#071d36',
         skyMid: '#13406e',
@@ -2345,7 +2353,7 @@
         dimsLabel: 'Scolinos Field (CPP) · 340 LF · 390 CF · 325 RF',
         photo: '/assets/aistudio/IMG_0501_8ece04db.webp',
         defaultLighting: 'day',
-        landmarkNote: 'Broncos forest green wall, dirt-to-grass cutout, RF track & green cargo containers.',
+        landmarkNote: 'Broncos forest green wall, RF parking lot & cargo containers, RF track & Pomona campus ridge.',
         skyTop: '#081b19',
         skyMid: '#153d35',
         skyLow: '#346353',
@@ -2370,7 +2378,7 @@
         name: 'PK Park (Oregon)',
         dimsLabel: 'PK Park (Oregon) · 335 LF · 400 CF · 325 RF',
         photo: '/assets/aistudio/IMG_0502_2bfdbf2d.png',
-        defaultLighting: 'golden',
+        defaultLighting: 'day',
         landmarkNote: 'Cantilevered grandstand canopy, turf "DUCKS" / "O" apron, Autzen skyline.',
         skyTop: '#071b16',
         skyMid: '#113a2d',
@@ -2420,8 +2428,8 @@
         name: 'Klein Field at Sunken Diamond (Stanford)',
         dimsLabel: 'Stanford Sunken Diamond · 335 LF · 400 CF · 335 RF',
         photo: '/assets/aistudio/IMG_0505_cba0f264.jpeg',
-        defaultLighting: 'golden',
-        landmarkNote: 'Sunken earth bowl, cardinal wall, eucalyptus grove & Santa Cruz foothills.',
+        defaultLighting: 'day',
+        landmarkNote: 'Sunken earth bowl, cardinal wall, eucalyptus grove & Hoover Tower skyline.',
         skyTop: '#12182b',
         skyMid: '#243454',
         skyLow: '#485b7a',
@@ -2543,7 +2551,7 @@
         dimsLabel: 'Vanderbilt Hawkins · 310 LF · 400 CF · 330 RF',
         photo: '/assets/aistudio/IMG_0518_71e4dfc9.jpeg',
         defaultLighting: 'night',
-        landmarkNote: '35-ft LF Monster w/ Hawkins Field videoboard above it, "VandyBoys" turf script & Nashville skyline.',
+        landmarkNote: '35-ft LF Monster w/ dark brick athletic facade & Hawkins Field videoboard, "VandyBoys" turf script & Nashville skyline.',
         skyTop: '#060c18',
         skyMid: '#121d33',
         skyLow: '#24324a',
@@ -2592,7 +2600,7 @@
         name: 'Corona High School (CA)',
         dimsLabel: 'Corona Panthers (CA) · 315 LF · 380 CF · 315 RF',
         photo: '/assets/aistudio/IMG_0532_2bb3f167.jpeg',
-        defaultLighting: 'morning',
+        defaultLighting: 'day',
         landmarkNote: 'Charcoal-green fence w/ white "LYLE WILKERSON FIELD", red "MRS. WILK\'S BOARD" LF scoreboard, black CF batter\'s eye & 5 palms.',
         skyTop: '#161124',
         skyMid: '#36213f',
@@ -2617,20 +2625,20 @@
         dimsLabel: 'Eastlake Titans (SD) · 312 LF · 380 CF · 312 RF',
         photo: '/assets/aistudio/IMG_0504_56cf92ce.jpeg',
         defaultLighting: 'day',
-        landmarkNote: 'Titans navy fence, sky-blue campus water tower beyond CF, Otay Mesa hills.',
+        landmarkNote: 'Titans navy fence, sky-blue campus water tower beyond CF, flat Chula Vista horizon.',
         skyTop: '#081b33',
         skyMid: '#173e69',
         skyLow: '#346d91',
         wallColor: '#1e3a8a',
         wallCap: '#22c55e',
         subBanner: 'EASTLAKE TITANS · CHULA VISTA',
-        subBanner2: 'OTAY MESA · 380 CF',
+        subBanner2: 'CHULA VISTA · 380 CF',
         airDensity: 1.004,
         wallDist(phi) {
           return 312 + Math.cos((phi / 0.785) * Math.PI * 0.5) * 68;
         },
         wallHeight() {
-          return 7;
+          return 7.5;
         }
       },
       'hs-rb': {
@@ -2641,7 +2649,7 @@
         dimsLabel: 'Rancho Bernardo Broncos (SD) · 315 LF · 385 CF · 315 RF',
         photo: '/assets/aistudio/IMG_0513_028e3404.png',
         defaultLighting: 'day',
-        landmarkNote: 'RB campus 8-lane pool beyond LF, adjacent softball field in RF & north SD hills.',
+        landmarkNote: 'RB campus 8-lane pool beyond LF, adjacent softball field in RF & north SD suburban ridge.',
         skyTop: '#091d36',
         skyMid: '#163c63',
         skyLow: '#326a8f',
@@ -2654,7 +2662,7 @@
           return 315 + Math.cos((phi / 0.785) * Math.PI * 0.5) * 70;
         },
         wallHeight() {
-          return 7;
+          return 7.5;
         }
       },
       'hs-cchs': {
@@ -2665,7 +2673,7 @@
         dimsLabel: 'Manchester Stadium / CCHS · 318 LF · 385 CF · 315 RF',
         photo: '/assets/aistudio/IMG_0536_7afee195.jpeg',
         defaultLighting: 'day',
-        landmarkNote: 'Forest-green windscreen w/ yellow top cap, crimson-gold "CC" turf logo behind plate, red LF scoreboard & Spanish RF hill building.',
+        landmarkNote: 'Forest-green windscreen w/ yellow top cap, crimson-gold "CC" turf logo behind plate, red LF scoreboard & Spanish RF campus.',
         skyTop: '#081b33',
         skyMid: '#183f69',
         skyLow: '#366f94',
@@ -2691,11 +2699,11 @@
         dimsLabel: 'Falcons Field (TP) · 320 LF · 390 CF · 318 RF',
         photo: '/assets/aistudio/IMG_0539_bf25a571.jpeg',
         defaultLighting: 'day',
-        landmarkNote: 'Burgundy Falcons wall, bright green CF batter\'s eye, terraced concrete hillside bleachers & yellow dugout trim.',
+        landmarkNote: 'Forest-green Falcons wall w/ yellow cap, terraced dark hillside bleachers, Del Mar coastal pines & white hillside homes.',
         skyTop: '#071b30',
         skyMid: '#164166',
         skyLow: '#346d91',
-        wallColor: '#6b1d2f',
+        wallColor: '#23423a',
         wallCap: '#facc15',
         subBanner: 'TORREY PINES FALCONS · SD',
         subBanner2: 'DEL MAR HEIGHTS · 390 CF',
@@ -2715,9 +2723,9 @@
         shortName: 'Monte Vista',
         name: 'Monte Vista HS — Monarchs Field (Spring Valley)',
         dimsLabel: 'Monte Vista Monarchs · 316 LF · 384 CF · 316 RF',
-        photo: '/assets/aistudio/IMG_0553_0358b473.jpeg',
+        photo: '/assets/aistudio/IMG_0554_51ffb617.jpeg',
         defaultLighting: 'day',
-        landmarkNote: 'Maroon windscreen w/ white "MONTE VISTA BASEBALL" & "HOME OF THE MONARCHS", maroon MV foul aprons & terraced hill.',
+        landmarkNote: 'Maroon windscreen w/ white "MONTE VISTA BASEBALL" & "HOME OF THE MONARCHS", maroon MV foul aprons & Spring Valley hillside.',
         skyTop: '#081b33',
         skyMid: '#18406b',
         skyLow: '#366f94',
@@ -2767,7 +2775,7 @@
         dimsLabel: 'Granite Hills Eagles · 320 LF · 388 CF · 318 RF',
         photo: '/assets/aistudio/IMG_0545_eebf8ac4.jpeg',
         defaultLighting: 'day',
-        landmarkNote: 'Dark navy windscreen w/ white "GRANITE HILLS", RCF Sycuan scoreboard, LF red football track & El Cajon ridge.',
+        landmarkNote: 'Dark navy GRANITE HILLS wall, 16-ft black CF batter eye fence, LCF Sycuan scoreboard, LF football track & palms.',
         skyTop: '#0a1c34',
         skyMid: '#1b3f66',
         skyLow: '#426b8c',
@@ -2781,8 +2789,8 @@
             ? 320 + Math.cos((phi / 0.785) * Math.PI * 0.5) * 68
             : 318 + Math.cos((phi / 0.785) * Math.PI * 0.5) * 70;
         },
-        wallHeight() {
-          return 7.5;
+        wallHeight(phi) {
+          return phi >= -0.06 && phi <= 0.22 ? 16 : 7.5;
         }
       },
       'hs-santana': {
@@ -2793,7 +2801,7 @@
         dimsLabel: 'Santana Sultans (Santee) · 318 LF · 385 CF · 315 RF',
         photo: '/assets/aistudio/IMG_0548_e6ff55b4.jpeg',
         defaultLighting: 'day',
-        landmarkNote: 'Black windscreen w/ yellow cap & giant white "SANTANA" lettering, purple plate halo, 3B courts & Santee ridge.',
+        landmarkNote: 'Black windscreen w/ yellow cap & giant white "SANTANA" lettering, purple plate halo, 3B courts & Santee rooftops.',
         skyTop: '#0c1830',
         skyMid: '#213a61',
         skyLow: '#4a6485',
@@ -2816,24 +2824,26 @@
         tier: 'hs',
         shortName: 'Grossmont HS',
         name: 'Grossmont HS — Gizoni Field (La Mesa)',
-        dimsLabel: 'Grossmont Gizoni Field · 320 LF · 390 CF · 318 RF',
+        dimsLabel: 'Grossmont Gizoni Field · 320 LF · 395 CF · 318 RF',
         photo: '/assets/aistudio/IMG_0551_0a5e421b.webp',
-        defaultLighting: 'golden',
-        landmarkNote: 'Royal-blue fence w/ yellow cap, "Welcome to Gizoni Field" CF sign, LF/LCF board & RCF solar parking canopies.',
+        defaultLighting: 'day',
+        landmarkNote: 'Royal-blue LF fence, black 395 CF batter eye fence, 17-ft tall RF barrier, solar carport parking lot & Welcome to Gizoni Field sign.',
         skyTop: '#0a1c36',
         skyMid: '#1e426d',
         skyLow: '#456f91',
         wallColor: '#1d4ed8',
         wallCap: '#facc15',
         subBanner: 'WELCOME TO GIZONI FIELD',
-        subBanner2: 'GROSSMONT FOOTHILLERS · 390 CF',
+        subBanner2: 'GROSSMONT FOOTHILLERS · 395 CF',
         airDensity: 0.992,
         wallDist(phi) {
           return phi < 0
-            ? 320 + Math.cos((phi / 0.785) * Math.PI * 0.5) * 70
-            : 318 + Math.cos((phi / 0.785) * Math.PI * 0.5) * 72;
+            ? 320 + Math.cos((phi / 0.785) * Math.PI * 0.5) * 75
+            : 318 + Math.cos((phi / 0.785) * Math.PI * 0.5) * 77;
         },
-        wallHeight() {
+        wallHeight(phi) {
+          if (phi >= 0.16) return 17;
+          if (phi >= -0.10) return 14;
           return 7.5;
         }
       },
@@ -2845,7 +2855,7 @@
         dimsLabel: 'Valhalla Norsemen · 316 LF · 382 CF · 316 RF',
         photo: '/assets/aistudio/IMG_0555_786ba6e8.jpeg',
         defaultLighting: 'day',
-        landmarkNote: 'Royal-blue wall w/ white "VALHALLA BASEBALL", gold-top RCF scoreboard, orange/blue "VAL" turf & steep chaparral ridge.',
+        landmarkNote: 'Royal-blue wall w/ white "VALHALLA BASEBALL", LF football stadium & oval track, gold-top RCF scoreboard, orange/blue "VAL" turf & olive chaparral hill.',
         skyTop: '#091b33',
         skyMid: '#1a3d63',
         skyLow: '#446888',
@@ -2971,10 +2981,12 @@
     const cameraTabs = document.getElementById('camera-tabs');
     const swingBtn = document.getElementById('cage-swing-btn');
     const demoBtn = document.getElementById('cage-demo-btn');
+    const showcaseBtn = document.getElementById('cage-showcase-btn');
     const trackBallBtn = document.getElementById('cage-track-btn');
     const pciModeBtn = document.getElementById('cage-pci-mode-btn');
     const soundBtn = document.getElementById('cage-sound-btn');
     const studioAskJaxBtn = document.getElementById('studio-ask-jax-btn');
+    const studioPresentBtn = document.getElementById('studio-present-btn');
     const pitchNote = document.getElementById('cage-pitch-note');
     const evEl = document.getElementById('hitlab-ev');
     const laEl = document.getElementById('hitlab-la');
@@ -2988,6 +3000,7 @@
     const rapBreakEl = document.getElementById('rapsodo-break');
     const rapAxisEl = document.getElementById('rapsodo-axis');
     const rapCarryEl = document.getElementById('rapsodo-carry');
+    const parkCompareEl = document.getElementById('hitlab-park-compare');
     const batSpecMeta = document.getElementById('bat-spec-meta');
     const batSpecName = document.getElementById('bat-spec-name');
     const batSpecDesc = document.getElementById('bat-spec-desc');
@@ -3584,6 +3597,20 @@
             spawnNoiseBurst(ctx, masterBus, now, 0.038, 'bandpass', 780, 240, 1.1, 0.46);
             spawnModalTone(ctx, masterBus, now, 0.06, 'triangle', 190, 68, 0.4);
             if (convolver) spawnNoiseBurst(ctx, convolver, now, 0.04, 'bandpass', 700, 250, 1.0, 0.38);
+            return;
+          }
+
+          if (kind === 'homerun') {
+            // Subtle, warm ballpark organ chime triad + soft filtered crowd applause (never loud or harsh!)
+            spawnModalTone(ctx, masterBus, now, 0.34, 'sine', 261.63, 261.63, 0.036);
+            spawnModalTone(ctx, masterBus, now + 0.08, 0.38, 'triangle', 329.63, 329.63, 0.032);
+            spawnModalTone(ctx, masterBus, now + 0.16, 0.56, 'sine', 392.0, 392.0, 0.042);
+            spawnNoiseBurst(ctx, masterBus, now + 0.06, 1.55, 'bandpass', 820, 560, 0.72, 0.14);
+            spawnNoiseBurst(ctx, masterBus, now + 0.14, 1.65, 'bandpass', 1550, 980, 0.9, 0.085);
+            if (convolver) {
+              spawnModalTone(ctx, convolver, now + 0.16, 0.52, 'sine', 392.0, 392.0, 0.045);
+              spawnNoiseBurst(ctx, convolver, now + 0.08, 1.55, 'bandpass', 860, 580, 0.72, 0.18);
+            }
             return;
           }
 
@@ -4240,7 +4267,8 @@
         } else {
           session.balls = 0;
           session.strikes = 0;
-          if (fl.isHr || fl.wallHit || fl.outcome.includes('Single') || fl.outcome.includes('Double')) {
+          const outcomeLower = String(fl.outcome || '').toLowerCase();
+          if (fl.isHr || fl.wallHit || outcomeLower.includes('single') || outcomeLower.includes('double')) {
             session.hits++;
             if (fl.isHr) session.hrs++;
           } else {
@@ -4267,6 +4295,29 @@
         updateSessionDom(rep);
         if (studioAskJaxBtn) {
           studioAskJaxBtn.dataset.jaxPrompt = `I just hit a ${fl.outcome} (${fl.exitVelo} mph EV, ${fl.launchAngle}° launch angle, ${fl.dist} ft) with the ${(BATS[activeBatId] || {}).name || activeBatId}. What mechanical tweak helps me square up more barrels?`;
+        }
+        if (parkCompareEl && window.DiamondPhysics && typeof window.DiamondPhysics.compareShotAcrossParks === 'function') {
+          if (!fl.fair) {
+            parkCompareEl.textContent = 'Foul ball — strike a fair ball to evaluate HR status across 8 benchmark ballparks.';
+          } else {
+            const benchIds = ['hs-grossmont', 'hs-granite', 'hs-tp', 'sdsu', 'petco', 'coors', 'fenway', 'yankee'];
+            const benchParks = benchIds.map((pid) => STADIUMS[pid]).filter(Boolean);
+            const cmp = window.DiamondPhysics.compareShotAcrossParks(fl, benchParks);
+            const verdicts = Array.isArray(cmp && cmp.verdicts) ? cmp.verdicts : [];
+            const hrCount = Number((cmp && cmp.clearedCount) || 0);
+            parkCompareEl.innerHTML =
+              `<span class="park-compare-label">Cross-Park Check</span>` +
+              verdicts
+                .map((r) => {
+                  const stObj = STADIUMS[r.id];
+                  const lbl = stObj ? stObj.shortName : (r.shortName || r.id);
+                  const cls = r.cleared ? 'is-hr' : r.status === 'WALL' ? 'is-wall' : '';
+                  const tag = r.cleared ? 'HR' : r.status === 'WALL' ? 'WALL' : 'IN';
+                  return `<span class="park-compare-item ${cls}">${escapeHtml(lbl)}: ${tag}</span>`;
+                })
+                .join('') +
+              `<span class="park-compare-count">${hrCount}/${verdicts.length} HR</span>`;
+          }
         }
         if (pitchNote) {
           const spinWord = fl.backspinRpm >= 0 ? `${fl.backspinRpm} rpm backspin` : `${Math.abs(fl.backspinRpm)} rpm topspin`;
@@ -4378,6 +4429,20 @@
         sim.impactPos = { x: contactStart.x, y: contactStart.z, z: -contactStart.y };
 
         const flight = simulateBallFlight(bat, exitVelo, launchDeg, sprayDeg, backspinRpm, sidespinRpm, contactStart);
+        const activeStSpec = STADIUMS[activeStadiumId] || STADIUMS.sdsu;
+        const fieldingPlay =
+          window.DiamondPhysics && typeof window.DiamondPhysics.computeFieldingPlay === 'function'
+            ? window.DiamondPhysics.computeFieldingPlay(flight, activeStSpec)
+            : null;
+        if (fieldingPlay && fieldingPlay.outcome) {
+          flight.outcome = fieldingPlay.outcome;
+          flight.color = fieldingPlay.color || flight.color;
+          if (fieldingPlay.playType === 'catch' && fieldingPlay.interceptPos && fieldingPlay.interceptPos.t) {
+            flight.revealTime = Math.max(0.42, fieldingPlay.interceptPos.t + 0.12);
+          } else if (fieldingPlay.playType === 'groundout' && fieldingPlay.throwArrivalTime) {
+            flight.revealTime = Math.max(flight.revealTime || 0.9, fieldingPlay.throwArrivalTime + 0.08);
+          }
+        }
         playBatAudio(bat.id, sweetSpotEff, flight.isHr, activeStadiumId, false, {
           contactZone,
           exitVelo,
@@ -4406,7 +4471,7 @@
           color: flight.color
         };
 
-        sim.flight = { ...flight, playTime: 0, pendingHitReport };
+        sim.flight = { ...flight, fieldingPlay, playTime: 0, pendingHitReport };
         sim.flightPoints = flight.points;
         sim.flightColor = flight.color;
         sim.flightFair = flight.fair;
@@ -4599,6 +4664,19 @@
             fl.seatBounce2Played = true;
             playBatAudio('concrete', 0.52, fl.isHr, activeStadiumId);
           }
+          if (fl.isHr && fl.fair && !fl.hrCelebrated && fl.playTime >= Math.min(fl.revealTime || 0.9, 0.72)) {
+            fl.hrCelebrated = true;
+            playBatAudio('homerun', 1.0, true, activeStadiumId);
+            if (engine3D && typeof engine3D.triggerCelebration === 'function') {
+              engine3D.triggerCelebration({
+                outcome: fl.outcome,
+                dist: fl.dist,
+                exitVelo: fl.exitVelo,
+                launchAngle: fl.launchAngle,
+                accentHex: fl.color
+              });
+            }
+          }
           if (!fl.telemetryRevealed && fl.playTime >= fl.revealTime) {
             finalizeFlightTelemetry(fl);
           }
@@ -4608,7 +4686,11 @@
           sim.flightMaxIdx = maxIdx;
           sim.flightCur = fl.points[maxIdx];
 
-          if (fl.playTime >= fl.totalTime + 1.15) {
+          const playDoneTime = Math.max(
+            fl.totalTime + 1.15,
+            fl.fieldingPlay && fl.fieldingPlay.throwArrivalTime ? fl.fieldingPlay.throwArrivalTime + 0.45 : 0
+          );
+          if (fl.playTime >= playDoneTime) {
             if (!fl.telemetryRevealed) finalizeFlightTelemetry(fl);
             sim.phase = 'idle';
             sim.swingAngle = -0.42;
@@ -4804,15 +4886,17 @@
           hctx.textAlign = 'left';
           hctx.fillText(`${bat.name.toUpperCase()}`, 26, 30);
 
-          hctx.fillStyle = 'rgba(10, 18, 32, 0.76)';
-          hctx.fillRect(LOG_W - 190, 12, 176, 28);
+          const stTitle = (st.name || '').toUpperCase();
+          hctx.font = '700 10.5px "JetBrains Mono", monospace';
+          const stBoxW = Math.max(176, Math.ceil(hctx.measureText(stTitle).width) + 26);
+          hctx.fillStyle = 'rgba(10, 18, 32, 0.82)';
+          hctx.fillRect(LOG_W - 14 - stBoxW, 12, stBoxW, 28);
           hctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
           hctx.lineWidth = 1;
-          hctx.strokeRect(LOG_W - 190, 12, 176, 28);
+          hctx.strokeRect(LOG_W - 14 - stBoxW, 12, stBoxW, 28);
           hctx.fillStyle = '#7dd3fc';
-          hctx.font = '700 10.5px "JetBrains Mono", monospace';
           hctx.textAlign = 'right';
-          hctx.fillText(`${st.name.toUpperCase()}`, LOG_W - 24, 30);
+          hctx.fillText(stTitle, LOG_W - 24, 30);
 
           // Live Wind Compass + Speed Badge
           if (st.id !== 'cage') {
@@ -4936,6 +5020,7 @@
           const btn = e.target.closest('[data-bat]');
           if (!btn) return;
           cageEngaged = true;
+          cancelShowcaseDerby(true);
           activeBatId = btn.dataset.bat;
           batRack.querySelectorAll('[data-bat]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
           updateBatDom();
@@ -5036,6 +5121,7 @@
       if (stadiumSelect) {
         stadiumSelect.onchange = () => {
           cageEngaged = true;
+          cancelShowcaseDerby(true);
           const nextId = stadiumSelect.value;
           if (!STADIUMS[nextId]) return;
           activeStadiumId = nextId;
@@ -5058,6 +5144,7 @@
           const btn = e.target.closest('[data-stadium]');
           if (!btn) return;
           cageEngaged = true;
+          cancelShowcaseDerby(true);
           const nextId = btn.dataset.stadium;
           if (!STADIUMS[nextId]) return;
           activeStadiumId = nextId;
@@ -5182,9 +5269,37 @@
         };
       }
 
+      function setActiveBatSelection(batId) {
+        if (!BATS[batId]) return;
+        activeBatId = batId;
+        if (batRack) {
+          batRack.querySelectorAll('[data-bat]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.bat === batId)));
+        }
+        updateBatDom();
+      }
+
+      let showcaseState = { active: false, timers: [] };
+      function cancelShowcaseDerby(silent = false) {
+        if (showcaseState.timers.length) {
+          showcaseState.timers.forEach((tid) => clearTimeout(tid));
+          showcaseState.timers = [];
+        }
+        if (showcaseState.active) {
+          showcaseState.active = false;
+          if (showcaseBtn) {
+            showcaseBtn.setAttribute('aria-pressed', 'false');
+            showcaseBtn.textContent = 'Showcase Derby';
+          }
+          if (!silent && pitchNote) {
+            pitchNote.textContent = 'Showcase Derby stopped — live manual control restored.';
+          }
+        }
+      }
+
       if (swingBtn) {
         swingBtn.onclick = () => {
           cageEngaged = true;
+          cancelShowcaseDerby(true);
           if (sim.phase === 'pitch') {
             triggerSwingPress();
           } else {
@@ -5196,8 +5311,52 @@
       if (demoBtn) {
         demoBtn.onclick = () => {
           cageEngaged = true;
+          cancelShowcaseDerby(true);
           if (sim.phase === 'windup' || sim.phase === 'pitch') return;
           launchPitch(true);
+        };
+      }
+
+      if (showcaseBtn) {
+        showcaseBtn.onclick = () => {
+          cageEngaged = true;
+          if (showcaseState.active) {
+            cancelShowcaseDerby();
+            return;
+          }
+          if (sim.phase === 'windup' || sim.phase === 'pitch') return;
+          if (sim.phase === 'flight') sim.phase = 'idle';
+          showcaseState.active = true;
+          showcaseBtn.setAttribute('aria-pressed', 'true');
+          showcaseBtn.textContent = 'Stop Derby';
+
+          const runShowcaseSwing = (batId, follow, bannerText) => {
+            if (!showcaseState.active) return;
+            setActiveBatSelection(batId);
+            followBallMode = follow;
+            if (trackBallBtn) {
+              trackBallBtn.setAttribute('aria-pressed', String(follow));
+              trackBallBtn.textContent = follow ? 'Track Ball: On' : 'Let It Fly';
+            }
+            if (engine3D && engine3D.setFollowBall) engine3D.setFollowBall(follow);
+            if (sim.phase === 'flight') sim.phase = 'idle';
+            launchPitch(true);
+            if (pitchNote) pitchNote.textContent = bannerText;
+          };
+
+          runShowcaseSwing('victus-v243', false, 'Showcase 1/3: Victus V243 Pro Maple crisp barrel crack...');
+          showcaseState.timers.push(
+            setTimeout(() => runShowcaseSwing('voodoo-one', false, 'Showcase 2/3: DeMarini Voodoo One crisp alloy ring...'), 4200),
+            setTimeout(() => runShowcaseSwing('goods-2026', true, 'Showcase 3/3: Track-Ball High Home Run Finale + Fireworks & Light Show!'), 8400),
+            setTimeout(() => {
+              showcaseState.active = false;
+              showcaseState.timers = [];
+              if (showcaseBtn) {
+                showcaseBtn.setAttribute('aria-pressed', 'false');
+                showcaseBtn.textContent = 'Showcase Derby';
+              }
+            }, 13600)
+          );
         };
       }
 
@@ -5233,8 +5392,32 @@
         };
       }
 
+      if (studioPresentBtn) {
+        const setPresentMode = (active) => {
+          document.body.classList.toggle('is-present-mode', active);
+          studioPresentBtn.setAttribute('aria-pressed', String(active));
+          studioPresentBtn.textContent = active ? 'Exit Present' : 'Present Mode';
+          setTimeout(sync3DSize, 40);
+        };
+        studioPresentBtn.onclick = () => {
+          setPresentMode(!document.body.classList.contains('is-present-mode'));
+        };
+        window.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            cancelShowcaseDerby(true);
+            if (document.body.classList.contains('is-present-mode')) {
+              setPresentMode(false);
+            }
+          }
+        });
+      }
+
       if (sprayClearBtn) {
         sprayClearBtn.onclick = () => {
+          cancelShowcaseDerby(true);
+          if (engine3D && typeof engine3D.resetCelebration === 'function') {
+            engine3D.resetCelebration();
+          }
           session.sprays = [];
           session.lastHit = null;
           session.hits = 0;
@@ -5242,6 +5425,9 @@
           session.balls = 0;
           session.strikes = 0;
           session.outs = 0;
+          if (parkCompareEl) {
+            parkCompareEl.textContent = 'Hit a fair ball to compare across 8 benchmark ballparks (Grossmont, Granite, Torrey Pines, SDSU, Petco, Coors, Fenway, Yankee).';
+          }
           updateSessionDom({
             exitVelo: null,
             launchAngle: null,
@@ -6982,14 +7168,16 @@
       }
       const cageContext = typeof window.__diamondiqCageContext === 'function' ? window.__diamondiqCageContext() : '';
 
+      const historySnapshot = chatHistory.slice(-10).map((m) => ({ role: m.role, text: m.text }));
       try {
         const res = await api('/api/ai/jax', {
           method: 'POST',
+          timeoutMs: 8500,
           body: JSON.stringify({
             message: clean,
             baselineContext,
             cageContext,
-            history: chatHistory.slice(-10).map((m) => ({ role: m.role, text: m.text }))
+            history: historySnapshot
           })
         });
         typingEl.remove();
@@ -7009,11 +7197,36 @@
         appendMessageBubble(jaxMsg);
       } catch (err) {
         typingEl.remove();
-        appendMessageBubble({
-          role: 'jax',
-          isError: true,
-          text: err && err.message ? err.message : 'Coach Jax could not connect right now. Check server configuration and try again.'
-        });
+        const localFallback =
+          typeof window !== 'undefined' && window.DiamondJax && typeof window.DiamondJax.buildLocalJaxResponse === 'function'
+            ? window.DiamondJax.buildLocalJaxResponse(clean, {
+                baselineContext,
+                cageContext,
+                history: historySnapshot
+              })
+            : null;
+        if (localFallback && localFallback.reply) {
+          const jaxMsg = {
+            role: 'jax',
+            text: localFallback.reply,
+            actionableTips: localFallback.actionableTips || [],
+            videoLinks: localFallback.videoLinks || [],
+            recommendedScenarios: localFallback.recommendedScenarios || [],
+            youtubeLinks: localFallback.youtubeLinks || [],
+            recommendedBatId: localFallback.recommendedBatId || '',
+            recommendedBatName: localFallback.recommendedBatName || '',
+            webSources: localFallback.webSources || [],
+            followUpPrompts: localFallback.followUpPrompts || []
+          };
+          chatHistory.push({ role: 'jax', text: jaxMsg.text });
+          appendMessageBubble(jaxMsg);
+        } else {
+          appendMessageBubble({
+            role: 'jax',
+            isError: true,
+            text: err && err.message ? err.message : 'Coach Jax could not connect right now. Check server configuration and try again.'
+          });
+        }
       } finally {
         sending = false;
         if (sendBtn) {

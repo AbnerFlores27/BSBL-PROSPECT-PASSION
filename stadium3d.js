@@ -26,23 +26,24 @@ function makeMowedTurfTexture(maxAniso) {
   c.height = 1024;
   const ctx = c.getContext('2d');
 
-  const bands = 14;
+  const bands = 16;
   const bw = c.width / bands;
   for (let i = 0; i < bands; i++) {
-    ctx.fillStyle = i % 2 === 0 ? '#186636' : '#268e4d';
+    ctx.fillStyle = i % 2 === 0 ? '#145a30' : '#268e4d';
     ctx.fillRect(i * bw, 0, bw, c.height);
   }
-  ctx.globalAlpha = 0.19;
+  // Subtle crisp cross-cut mowed checkerboard sheen
+  ctx.globalAlpha = 0.22;
   for (let y = 0; y < bands; y++) {
-    ctx.fillStyle = y % 2 === 0 ? '#0b381d' : '#4ade80';
+    ctx.fillStyle = y % 2 === 0 ? '#093118' : '#4ade80';
     ctx.fillRect(0, y * bw, c.width, bw);
   }
-  // Fine Kentucky bluegrass blade micro-grain
-  ctx.globalAlpha = 0.22;
-  for (let i = 0; i < 11000; i++) {
+  // Fine Kentucky bluegrass blade micro-grain & highlight flecks
+  ctx.globalAlpha = 0.24;
+  for (let i = 0; i < 14000; i++) {
     const x = (i * 97) % 1024;
     const y = (i * 193) % 1024;
-    ctx.fillStyle = i % 3 === 0 ? '#0f4222' : i % 3 === 1 ? '#86efac' : '#217c44';
+    ctx.fillStyle = i % 3 === 0 ? '#0d3b1e' : i % 3 === 1 ? '#86efac' : '#1f7a42';
     ctx.fillRect(x, y, 2, 3);
   }
   ctx.globalAlpha = 1;
@@ -56,18 +57,26 @@ function makeMowedTurfTexture(maxAniso) {
   return tex;
 }
 
-function makeDirtTexture(maxAniso, hexA = '#bf7440', hexB = '#8e4d23') {
+function makeDirtTexture(maxAniso, hexA = '#c1733f', hexB = '#89471e') {
   const c = document.createElement('canvas');
   c.width = 512;
   c.height = 512;
   const ctx = c.getContext('2d');
   ctx.fillStyle = hexA;
   ctx.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 8200; i++) {
+  // Dragged clay-screen raked arcs for authentic diamond dirt grain
+  ctx.strokeStyle = 'rgba(84, 38, 12, 0.16)';
+  ctx.lineWidth = 2;
+  for (let r = 24; r < 512; r += 22) {
+    ctx.beginPath();
+    ctx.arc(256, 256, r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  for (let i = 0; i < 9500; i++) {
     const x = (i * 67) % 512;
     const y = (i * 131) % 512;
-    ctx.fillStyle = i % 4 === 0 ? hexB : i % 4 === 1 ? '#dc955f' : '#a15a2d';
-    ctx.globalAlpha = i % 4 === 0 ? 0.34 : 0.2;
+    ctx.fillStyle = i % 4 === 0 ? hexB : i % 4 === 1 ? '#df9965' : '#a15a2d';
+    ctx.globalAlpha = i % 4 === 0 ? 0.36 : 0.22;
     ctx.fillRect(x, y, 2 + (i % 2), 2);
   }
   ctx.globalAlpha = 1;
@@ -96,7 +105,7 @@ function makeEmptyStadiumSeatsTexture(concreteHex, seatHex, trimHex, maxAniso) {
   for (let r = 0; r < rows; r++) {
     const y = r * rowH;
     const riserGrad = ctx.createLinearGradient(0, y, 0, y + rowH);
-    riserGrad.addColorStop(0, 'rgba(0,0,0,0.48)');
+    riserGrad.addColorStop(0, 'rgba(0,0,0,0.52)');
     riserGrad.addColorStop(0.28, concreteHex);
     riserGrad.addColorStop(1, 'rgba(0,0,0,0.28)');
     ctx.fillStyle = riserGrad;
@@ -105,11 +114,13 @@ function makeEmptyStadiumSeatsTexture(concreteHex, seatHex, trimHex, maxAniso) {
     for (let col = 0; col < cols; col++) {
       const x = col * colW;
       if (col % 14 === 0) {
-        // Vertical concrete stair aisle with yellow safety nosing ticks on aisle only
+        // Concrete stair aisle with safety nosing ticks + center steel handrail
         ctx.fillStyle = '#334155';
         ctx.fillRect(x, y, colW, rowH);
         ctx.fillStyle = trimHex;
         ctx.fillRect(x + 2, y + rowH - 3, colW - 4, 2);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(x + colW * 0.5 - 1, y, 2, rowH);
         continue;
       }
 
@@ -122,7 +133,10 @@ function makeEmptyStadiumSeatsTexture(concreteHex, seatHex, trimHex, maxAniso) {
       ctx.roundRect(sx, sy, sw, sh, 2.5);
       ctx.fill();
 
-      ctx.fillStyle = 'rgba(0,0,0,0.34)';
+      // Seat backrest sheen + dark cushion crease
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      ctx.fillRect(sx + 1, sy + 1, sw - 2, 3);
+      ctx.fillStyle = 'rgba(0,0,0,0.36)';
       ctx.fillRect(sx + 1, sy + sh - 4, sw - 2, 3.5);
     }
   }
@@ -170,6 +184,14 @@ function makeMasonryTexture(baseHex, mortarHex, isAshlarStone, maxAniso) {
   return tex;
 }
 
+function drawAspectText(ctx, text, x, y, scaleX = 0.22) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scaleX, 1);
+  ctx.fillText(String(text), 0, 0);
+  ctx.restore();
+}
+
 function makeChainLinkFenceTexture(stSpec, maxAniso) {
   const c = document.createElement('canvas');
   c.width = 2048;
@@ -177,35 +199,34 @@ function makeChainLinkFenceTexture(stSpec, maxAniso) {
   const ctx = c.getContext('2d');
   ctx.clearRect(0, 0, 2048, 256);
 
-  // Upper 42% translucent galvanized steel chain-link mesh
+  // Upper 38% translucent galvanized steel chain-link mesh
   ctx.strokeStyle = 'rgba(203, 213, 225, 0.72)';
-  ctx.lineWidth = 2.2;
+  ctx.lineWidth = 2.0;
   for (let x = -140; x <= 2188; x += 14) {
     ctx.beginPath();
     ctx.moveTo(x, 0);
-    ctx.lineTo(x + 112, 112);
+    ctx.lineTo(x + 98, 98);
     ctx.stroke();
     ctx.beginPath();
-    ctx.moveTo(x + 112, 0);
-    ctx.lineTo(x, 112);
+    ctx.moveTo(x + 98, 0);
+    ctx.lineTo(x, 98);
     ctx.stroke();
   }
 
-  // Lower 58% opaque varsity team windscreen tarp with grommets & school branding
+  // Lower 62% opaque varsity team windscreen tarp with seams & school branding
   const screenBg = stSpec.wallColor || '#1e3a5f';
   ctx.fillStyle = screenBg;
-  ctx.fillRect(0, 108, 2048, 148);
+  ctx.fillRect(0, 96, 2048, 160);
   ctx.fillStyle = 'rgba(0,0,0,0.22)';
   for (let x = 0; x < 2048; x += 64) {
-    ctx.fillRect(x, 108, 2, 148);
+    ctx.fillRect(x, 96, 2, 160);
   }
 
-  // Windscreen yellow or team top binding + fence safety tubing stripe
+  // Windscreen team top safety tubing stripe
   ctx.fillStyle = stSpec.wallCap || '#facc15';
   ctx.fillRect(0, 0, 2048, 12);
-  ctx.fillRect(0, 108, 2048, 6);
+  ctx.fillRect(0, 94, 2048, 10);
 
-  // Photo-accurate per-school varsity windscreen graphics & lettering
   const distLabels = [
     [90, Math.round(stSpec.wallDist(-0.785))],
     [540, Math.round(stSpec.wallDist(-0.39))],
@@ -215,86 +236,160 @@ function makeChainLinkFenceTexture(stSpec, maxAniso) {
   ];
   const drawDistNums = (inkHex = '#ffffff') => {
     ctx.fillStyle = inkHex;
-    ctx.font = 'bold 38px sans-serif';
+    ctx.font = '900 44px sans-serif';
     ctx.textAlign = 'center';
-    distLabels.forEach(([lx, val]) => ctx.fillText(String(val), lx, 224));
+    distLabels.forEach(([lx, val]) => drawAspectText(ctx, val, lx, 232, 0.24));
   };
 
   if (stSpec.id === 'hs-poway') {
-    const sponsorPalette = ['#ffffff', '#f8fafc', '#fef3c7', '#e0f2fe', '#dcfce7', '#fee2e2'];
-    const inkPalette = ['#1e3a8a', '#0f172a', '#14532d', '#991b1b'];
-    for (let col = 0; col < 8; col++) {
-      const bx = 92 + col * 240;
-      const bg = sponsorPalette[col % sponsorPalette.length];
-      const ink = inkPalette[col % inkPalette.length];
-      ctx.fillStyle = bg;
-      ctx.fillRect(bx, 130, 176, 100);
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(bx, 130, 176, 100);
-      ctx.fillStyle = ink;
-      ctx.font = 'bold 20px sans-serif';
+    // Clean Poway Titans navy windscreen w/ subtle team honor panels (no loud neon booster boxes)
+    const panelShades = ['#172e6e', '#1e3a8a'];
+    for (let col = 0; col < 6; col++) {
+      const bx = 130 + col * 310;
+      ctx.fillStyle = panelShades[col % 2];
+      ctx.fillRect(bx, 118, 240, 120);
+      ctx.strokeStyle = 'rgba(248, 250, 252, 0.36)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(bx, 118, 240, 120);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '900 34px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('POWAY TITANS', bx + 88, 174);
-      ctx.font = 'bold 14px monospace';
-      ctx.fillText(`TITAN BOOSTER #${col + 1}`, bx + 88, 208);
+      drawAspectText(ctx, col % 2 === 0 ? 'POWAY TITANS' : 'TITAN BASEBALL', bx + 120, 174, 0.28);
+      ctx.fillStyle = '#93c5fd';
+      ctx.font = 'bold 20px sans-serif';
+      drawAspectText(ctx, col % 2 === 0 ? 'CIF SAN DIEGO' : 'PALOMAR LEAGUE', bx + 120, 212, 0.30);
     }
   } else if (stSpec.id === 'hs-monte-vista') {
     ctx.fillStyle = '#ffffff';
-    ctx.font = '900 44px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('MONTE VISTA BASEBALL', 470, 184);
-    ctx.fillText('HOME OF THE MONARCHS', 1520, 184);
-    drawDistNums('#fde68a');
-  } else if (stSpec.id === 'hs-granite') {
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '900 50px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('GRANITE HILLS', 460, 184);
-    ctx.fillText('GRANITE HILLS', 1520, 184);
-    drawDistNums('#cbd5e1');
-  } else if (stSpec.id === 'hs-santana') {
-    ctx.fillStyle = '#ffffff';
     ctx.font = '900 72px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('SANTANA', 620, 198);
-    ctx.font = '900 44px sans-serif';
-    ctx.fillText('SANTANA BASEBALL', 1520, 192);
+    drawAspectText(ctx, 'MONTE VISTA BASEBALL', 470, 186, 0.23);
+    drawAspectText(ctx, 'HOME OF THE MONARCHS', 1520, 186, 0.23);
+    drawDistNums('#fde68a');
+  } else if (stSpec.id === 'hs-granite') {
+    // Authentic dark navy GRANITE HILLS windscreen + 16-ft matte BLACK CF batter's eye mesh panel right beside LCF Sycuan board
+    const eyeStart = 946;
+    const eyeEnd = 1310;
+    ctx.fillStyle = '#111827';
+    ctx.fillRect(eyeStart, 10, eyeEnd - eyeStart, 246);
+    ctx.strokeStyle = 'rgba(203, 213, 225, 0.22)';
+    ctx.lineWidth = 2;
+    for (let gx = eyeStart; gx <= eyeEnd; gx += 26) {
+      ctx.beginPath();
+      ctx.moveTo(gx, 10);
+      ctx.lineTo(gx, 256);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(eyeStart, 0, eyeEnd - eyeStart, 12);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 78px sans-serif';
+    ctx.textAlign = 'center';
+    drawAspectText(ctx, 'GRANITE HILLS', 430, 188, 0.24);
+    drawAspectText(ctx, 'GRANITE HILLS', 1640, 188, 0.24);
+    drawDistNums('#e2e8f0');
+  } else if (stSpec.id === 'hs-santana') {
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 94px sans-serif';
+    ctx.textAlign = 'center';
+    drawAspectText(ctx, 'SANTANA', 600, 196, 0.28);
+    ctx.font = '900 68px sans-serif';
+    drawAspectText(ctx, 'SULTANS BASEBALL', 1520, 188, 0.23);
     drawDistNums('#facc15');
   } else if (stSpec.id === 'hs-valhalla') {
     ctx.fillStyle = '#ffffff';
-    ctx.font = '900 52px sans-serif';
+    ctx.font = '900 76px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('VALHALLA BASEBALL', 520, 188);
-    ctx.fillText('NORSEMEN', 1540, 188);
+    drawAspectText(ctx, 'VALHALLA BASEBALL', 520, 188, 0.23);
+    drawAspectText(ctx, 'NORSEMEN', 1540, 188, 0.26);
     drawDistNums('#fde68a');
   } else if (stSpec.id === 'hs-corona') {
+    // Red section in RCF + white LYLE WILKERSON FIELD + CF orange C emblem
+    ctx.fillStyle = '#991b1b';
+    ctx.fillRect(1420, 96, 360, 160);
     ctx.fillStyle = '#ffffff';
-    ctx.font = '900 46px sans-serif';
+    ctx.font = '900 72px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('LYLE WILKERSON FIELD', 540, 186);
-    ctx.fillText('CORONA PANTHERS', 1520, 186);
+    drawAspectText(ctx, 'LYLE WILKERSON FIELD', 540, 186, 0.23);
+    drawAspectText(ctx, 'CORONA PANTHERS', 1600, 186, 0.22);
+    ctx.fillStyle = '#f97316';
+    ctx.font = '900 108px sans-serif';
+    drawAspectText(ctx, 'C', 1024, 210, 0.34);
+    drawDistNums('#facc15');
+  } else if (stSpec.id === 'hs-tp') {
+    // Authentic Torrey Pines Falcons forest-sage green windscreen w/ crisp white & cardinal trim (NO fake bright green 4-panel pads)
+    ctx.fillStyle = '#1b352e';
+    ctx.fillRect(880, 96, 288, 160);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 72px sans-serif';
+    ctx.textAlign = 'center';
+    drawAspectText(ctx, 'TORREY PINES FALCONS', 470, 186, 0.22);
+    drawAspectText(ctx, 'FALCONS BASEBALL', 1570, 186, 0.22);
     drawDistNums('#facc15');
   } else if (stSpec.id === 'hs-cchs') {
     ctx.fillStyle = '#ffffff';
-    ctx.font = '900 44px sans-serif';
+    ctx.font = '900 72px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('CATHEDRAL CATHOLIC', 540, 184);
-    ctx.fillText('DONS BASEBALL', 1520, 184);
+    drawAspectText(ctx, 'CATHEDRAL CATHOLIC', 540, 186, 0.22);
+    drawAspectText(ctx, 'DONS BASEBALL', 1520, 186, 0.24);
     drawDistNums('#facc15');
   } else if (stSpec.id === 'hs-grossmont') {
+    // Grossmont Gizoni Field (IRL Photos): Royal-blue LF-LCF + matte BLACK 395 CF fence + 17-ft tall RF ball-stop screen!
+    const cfStart = 890;
+    const cfEnd = 1236;
+    const rfStart = cfEnd;
+    // Centerfield matte BLACK batter's eye fence
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(cfStart, 10, cfEnd - cfStart, 246);
+    ctx.strokeStyle = 'rgba(203,213,225,0.22)';
+    ctx.lineWidth = 2;
+    for (let gx = cfStart; gx <= cfEnd; gx += 28) {
+      ctx.beginPath();
+      ctx.moveTo(gx, 10);
+      ctx.lineTo(gx, 256);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(cfStart, 0, cfEnd - cfStart, 12);
+
+    // Tall RF fence protecting parking lot: dark ball-stop screen upper half + royal-blue windscreen bottom half
+    ctx.clearRect(rfStart, 10, 2048 - rfStart, 128);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+    ctx.fillRect(rfStart, 10, 2048 - rfStart, 128);
+    ctx.strokeStyle = 'rgba(203, 213, 225, 0.45)';
+    ctx.lineWidth = 1.6;
+    for (let x = rfStart; x <= 2048; x += 12) {
+      ctx.beginPath();
+      ctx.moveTo(x, 10);
+      ctx.lineTo(x + 64, 138);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x + 64, 10);
+      ctx.lineTo(x, 138);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#1d4ed8';
+    ctx.fillRect(rfStart, 138, 2048 - rfStart, 118);
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(rfStart, 134, 2048 - rfStart, 8);
+    ctx.fillRect(rfStart, 0, 2048 - rfStart, 12);
+
     ctx.fillStyle = '#ffffff';
-    ctx.font = '900 44px sans-serif';
+    ctx.font = '900 64px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('GROSSMONT FOOTHILLERS', 560, 184);
-    ctx.fillText('GIZONI FIELD', 1520, 184);
+    drawAspectText(ctx, 'GROSSMONT FOOTHILLERS', 450, 186, 0.21);
+    drawAspectText(ctx, 'GIZONI FIELD', 1640, 205, 0.24);
     drawDistNums('#facc15');
+    // Extra-crisp bold white 395 right in the middle of the black CF fence!
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 66px sans-serif';
+    drawAspectText(ctx, '395', 1024, 152, 0.28);
   } else {
     drawDistNums('#ffffff');
     ctx.fillStyle = stSpec.wallCap || '#fde68a';
-    ctx.font = 'bold 28px sans-serif';
+    ctx.font = '900 60px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(stSpec.name.toUpperCase(), 1024, 152);
+    drawAspectText(ctx, stSpec.name.toUpperCase(), 1024, 174, 0.24);
   }
 
   const tex = new THREE.CanvasTexture(c);
@@ -468,20 +563,34 @@ function makeParkWallTexture(stSpec, maxAniso) {
     ctx.fillStyle = '#7c2d23';
     ctx.fillRect(0, 188, 290, 68);
     ctx.fillStyle = '#ffc425';
-    ctx.font = '900 28px sans-serif';
+    ctx.font = '900 54px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('SAN DIEGO · PETCO PARK · GASLAMP QUARTER', 1024, 224);
+    drawAspectText(ctx, 'SAN DIEGO · PETCO PARK · GASLAMP QUARTER', 1024, 226, 0.25);
   } else if (id === 'coors') {
-    // Rockies Forest Green Padding + Mile-High Purple Accent Strip
-    ctx.fillStyle = '#163c29';
+    // Rockies Forest Green Padding + Mile-High Purple Ribbon + Authentic 14-ft RF Out-of-Town Scoreboard Wall!
+    ctx.fillStyle = '#15472d';
     ctx.fillRect(0, 0, 2048, 256);
     ctx.fillStyle = '#33006f';
     ctx.fillRect(0, 174, 2048, 82);
-    ctx.fillStyle = '#cbd5e1';
+    ctx.fillStyle = '#e2e8f0';
     ctx.fillRect(0, 168, 2048, 6);
-    ctx.font = '900 28px sans-serif';
+    // Out-of-town manual RF wall scoreboard grid (phi > 0.25 -> right third of texture)
+    ctx.fillStyle = '#0c2718';
+    ctx.fillRect(1420, 44, 490, 118);
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(1420, 44, 490, 118);
+    ctx.fillStyle = '#fef08a';
+    ctx.font = 'bold 18px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('LAD 4  SD 3    SF 2  AZ 5    CHC 6  STL 1', 1438, 84);
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillText('NYY 3  BOS 2   HOU 4 TEX 1   ELEV 5,280 FT', 1438, 130);
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = '900 54px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('COORS FIELD · ELEVATION 5,280 FT · BLAKE STREET', 1024, 220);
+    drawAspectText(ctx, 'COORS FIELD · ELEVATION 5,280 FT · BLAKE STREET', 880, 224, 0.24);
+    drawAspectText(ctx, 'COLORADO ROCKIES · 20TH & BLAKE', 1660, 224, 0.24);
   } else if (id === 'pk-park') {
     // Oregon Ducks PK Park: Deep Forest Green + Lightning Yellow Stripe + PAT KILKENNY PARK
     ctx.fillStyle = '#0f281d';
@@ -490,9 +599,9 @@ function makeParkWallTexture(stSpec, maxAniso) {
     ctx.fillRect(0, 176, 2048, 80);
     ctx.fillStyle = '#fee123';
     ctx.fillRect(0, 168, 2048, 8);
-    ctx.font = '900 28px sans-serif';
+    ctx.font = '900 54px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('OREGON DUCKS  ·  PAT KILKENNY PARK  ·  EUGENE, OR', 1024, 220);
+    drawAspectText(ctx, 'OREGON DUCKS  ·  PAT KILKENNY PARK  ·  EUGENE, OR', 1024, 224, 0.25);
   } else if (id === 'stanford') {
     // Stanford Klein Field at Sunken Diamond: Deep Cardinal Green Wall + Cardinal Trim
     ctx.fillStyle = '#14442b';
@@ -501,9 +610,9 @@ function makeParkWallTexture(stSpec, maxAniso) {
     ctx.fillRect(0, 184, 2048, 72);
     ctx.fillStyle = '#f8fafc';
     ctx.fillRect(0, 178, 2048, 6);
-    ctx.font = '900 28px sans-serif';
+    ctx.font = '900 54px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('STANFORD CARDINAL  ·  KLEIN FIELD AT SUNKEN DIAMOND', 1024, 222);
+    drawAspectText(ctx, 'STANFORD CARDINAL  ·  KLEIN FIELD AT SUNKEN DIAMOND', 1024, 224, 0.25);
   } else if (id === 'ucsb') {
     // UC Santa Barbara Caesar Uyesaka: Royal Blue (#003660) Wall & Gold Accent
     ctx.fillStyle = '#003660';
@@ -512,9 +621,9 @@ function makeParkWallTexture(stSpec, maxAniso) {
     ctx.fillRect(0, 182, 2048, 74);
     ctx.fillStyle = '#febc11';
     ctx.fillRect(0, 174, 2048, 8);
-    ctx.font = '900 28px sans-serif';
+    ctx.font = '900 54px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('UC SANTA BARBARA GAUCHOS  ·  CAESAR UYESAKA STADIUM', 1024, 220);
+    drawAspectText(ctx, 'UC SANTA BARBARA GAUCHOS  ·  CAESAR UYESAKA STADIUM', 1024, 224, 0.25);
   } else if (id === 'cal-poly') {
     // Cal Poly Pomona Scolinos Field: Forest Green Wall + Bronco Gold "CAL POLY POMONA · SCOLINOS FIELD"
     ctx.fillStyle = '#14442b';
@@ -523,26 +632,34 @@ function makeParkWallTexture(stSpec, maxAniso) {
     ctx.fillRect(0, 182, 2048, 74);
     ctx.fillStyle = '#eab308';
     ctx.fillRect(0, 174, 2048, 8);
-    ctx.font = '900 28px sans-serif';
+    ctx.font = '900 54px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('CAL POLY POMONA  ·  SCOLINOS FIELD  ·  BRONCOS', 1024, 220);
+    drawAspectText(ctx, 'CAL POLY POMONA  ·  SCOLINOS FIELD  ·  BRONCOS', 1024, 224, 0.25);
   } else if (id === 'sdsu') {
-    // SDSU Tony Gwynn Stadium: Deep Green Outfield Wall + Iconic Red "TONY GWYNN STADIUM" CF Banner, .394 & #19
+    // SDSU Tony Gwynn Stadium: Deep Green Outfield Wall + Iconic Red "TONY GWYNN STADIUM" CF Banner + LF Sponsor Panels
     ctx.fillStyle = '#124229';
     ctx.fillRect(0, 0, 2048, 256);
     ctx.fillStyle = '#0d2c1b';
     ctx.fillRect(0, 170, 2048, 86);
+    // Authentic LF sponsor ribbon panels (Sharp / Toyota / San Diego / Viejas inspired clean boards)
+    const lfSp = ['#a6192e', '#0f172a', '#ffffff', '#1e293b'];
+    for (let si = 0; si < 4; si++) {
+      ctx.fillStyle = lfSp[si];
+      ctx.fillRect(140 + si * 130, 166, 120, 74);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(140 + si * 130, 166, 120, 74);
+    }
     ctx.fillStyle = '#a6192e';
-    ctx.fillRect(720, 166, 608, 78);
+    ctx.fillRect(720, 162, 608, 82);
     ctx.strokeStyle = '#f8fafc';
     ctx.lineWidth = 4;
-    ctx.strokeRect(720, 166, 608, 78);
+    ctx.strokeRect(720, 162, 608, 82);
     ctx.fillStyle = '#f8fafc';
-    ctx.font = '900 28px sans-serif';
+    ctx.font = '900 54px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('TONY GWYNN STADIUM  ·  #19  ·  .394  ·  SAN DIEGO STATE', 1024, 215);
+    drawAspectText(ctx, 'TONY GWYNN STADIUM  ·  #19  ·  .394  ·  AZTECS', 1024, 218, 0.25);
   } else if (id === 'sc-founders') {
-    // South Carolina Founders Park: Deep Green Wall + Yellow Cap + Garnet Banner
     ctx.fillStyle = '#103b25';
     ctx.fillRect(0, 0, 2048, 256);
     ctx.fillStyle = '#73000a';
@@ -550,11 +667,10 @@ function makeParkWallTexture(stSpec, maxAniso) {
     ctx.fillStyle = '#facc15';
     ctx.fillRect(0, 168, 2048, 8);
     ctx.fillStyle = '#ffffff';
-    ctx.font = '900 28px sans-serif';
+    ctx.font = '900 54px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('FOUNDERS PARK  ·  HOME OF CAROLINA GAMECOCKS BASEBALL', 1024, 220);
+    drawAspectText(ctx, 'FOUNDERS PARK  ·  HOME OF CAROLINA GAMECOCKS BASEBALL', 1024, 224, 0.25);
   } else if (id === 'usd') {
-    // USD Fowler Park / Cunningham Field: Torero Navy Wall + Yellow Coping + "33 CUNNINGHAM FIELD"
     ctx.fillStyle = '#0f2847';
     ctx.fillRect(0, 0, 2048, 256);
     ctx.fillStyle = '#09182e';
@@ -562,11 +678,10 @@ function makeParkWallTexture(stSpec, maxAniso) {
     ctx.fillStyle = '#75b2dd';
     ctx.fillRect(0, 170, 2048, 8);
     ctx.fillStyle = '#f8fafc';
-    ctx.font = '900 28px sans-serif';
+    ctx.font = '900 54px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('33  CUNNINGHAM FIELD  ·  USD TOREROS  ·  FOWLER PARK', 1024, 220);
+    drawAspectText(ctx, '33  CUNNINGHAM FIELD  ·  USD TOREROS  ·  FOWLER PARK', 1024, 224, 0.25);
   } else if (id === 'tcu') {
-    // TCU Lupton Stadium: Deep Forest Green + Horned Frog Purple & Big 12 Marks
     ctx.fillStyle = '#103622';
     ctx.fillRect(0, 0, 2048, 256);
     ctx.fillStyle = '#4d1979';
@@ -574,33 +689,30 @@ function makeParkWallTexture(stSpec, maxAniso) {
     ctx.fillStyle = '#cbd5e1';
     ctx.fillRect(0, 170, 2048, 6);
     ctx.fillStyle = '#ffffff';
-    ctx.font = '900 28px sans-serif';
+    ctx.font = '900 54px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('TCU HORNED FROGS  ·  CHARLIE & MARIE LUPTON STADIUM', 1024, 220);
+    drawAspectText(ctx, 'TCU HORNED FROGS  ·  CHARLIE & MARIE LUPTON STADIUM', 1024, 224, 0.25);
   } else if (id === 'byu') {
-    // BYU Larry H. Miller Field: Royal Cougar Blue Wall
     ctx.fillStyle = '#002e5d';
     ctx.fillRect(0, 0, 2048, 256);
     ctx.fillStyle = '#001e3c';
     ctx.fillRect(0, 180, 2048, 76);
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 172, 2048, 8);
-    ctx.font = '900 28px sans-serif';
+    ctx.font = '900 54px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('BYU COUGARS  ·  LARRY H. MILLER FIELD  ·  PROVO, UT', 1024, 220);
+    drawAspectText(ctx, 'BYU COUGARS  ·  LARRY H. MILLER FIELD  ·  PROVO, UT', 1024, 224, 0.25);
   } else if (id === 'app-state') {
-    // App State Beaver Field: Deep Charcoal/Maroon Outfield Fence + Gold Line
     ctx.fillStyle = '#2d141a';
     ctx.fillRect(0, 0, 2048, 256);
     ctx.fillStyle = '#181416';
     ctx.fillRect(0, 180, 2048, 76);
     ctx.fillStyle = '#ffcc00';
     ctx.fillRect(0, 172, 2048, 8);
-    ctx.font = '900 28px sans-serif';
+    ctx.font = '900 54px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('APP STATE MOUNTAINEERS  ·  JIM & BETTIE SMITH STADIUM', 1024, 220);
+    drawAspectText(ctx, 'APP STATE MOUNTAINEERS  ·  JIM & BETTIE SMITH STADIUM', 1024, 224, 0.25);
   } else if (id === 'vandy') {
-    // Vanderbilt Hawkins Field: Iconic 35-ft Left-Field Monster Wall + Black/Vandy Gold Band
     ctx.fillStyle = '#1c3e2b';
     ctx.fillRect(0, 0, 2048, 256);
     ctx.fillStyle = '#111827';
@@ -608,11 +720,10 @@ function makeParkWallTexture(stSpec, maxAniso) {
     ctx.fillStyle = '#cfae70';
     ctx.fillRect(0, 168, 2048, 7);
     ctx.fillStyle = '#f8fafc';
-    ctx.font = '900 28px sans-serif';
+    ctx.font = '900 54px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('VANDERBILT COMMODORES  ·  HAWKINS FIELD  ·  VANDYBOYS', 1024, 220);
+    drawAspectText(ctx, 'VANDERBILT COMMODORES  ·  HAWKINS FIELD  ·  VANDYBOYS', 1024, 224, 0.28);
   } else if (id === 'ucla') {
-    // UCLA Jackie Robinson Stadium: Deep Green Wall + #13 & #42 + UCLA Gold Band
     ctx.fillStyle = '#113c26';
     ctx.fillRect(0, 0, 2048, 256);
     ctx.fillStyle = '#2774ae';
@@ -620,9 +731,9 @@ function makeParkWallTexture(stSpec, maxAniso) {
     ctx.fillStyle = '#ffd100';
     ctx.fillRect(0, 176, 2048, 8);
     ctx.fillStyle = '#ffffff';
-    ctx.font = '900 28px sans-serif';
+    ctx.font = '900 54px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('UCLA BRUINS  ·  JACKIE ROBINSON STADIUM  ·  #42 RETIRED', 1024, 220);
+    drawAspectText(ctx, 'UCLA BRUINS  ·  JACKIE ROBINSON STADIUM  ·  #42 RETIRED', 1024, 224, 0.25);
   } else {
     ctx.strokeStyle = 'rgba(255,255,255,0.12)';
     ctx.lineWidth = 3;
@@ -647,18 +758,18 @@ function makeParkWallTexture(stSpec, maxAniso) {
     [1972, Math.round(stSpec.wallDist(0.785))]
   ];
   ctx.fillStyle = '#f8fafc';
-  ctx.font = 'bold 42px sans-serif';
+  ctx.font = '900 56px sans-serif';
   ctx.textAlign = 'center';
-  distLabels.forEach(([lx, val]) => ctx.fillText(String(val), lx, 146));
+  distLabels.forEach(([lx, val]) => drawAspectText(ctx, val, lx, 146, 0.25));
 
   ctx.fillStyle = stSpec.wallCap || '#fde68a';
-  ctx.font = 'bold 26px sans-serif';
-  ctx.fillText(stSpec.name.toUpperCase(), 1024, 68);
+  ctx.font = '900 46px sans-serif';
+  drawAspectText(ctx, stSpec.name.toUpperCase(), 1024, 72, 0.25);
   if (stSpec.subBanner) {
-    ctx.fillStyle = 'rgba(241,245,249,0.9)';
-    ctx.font = 'bold 20px sans-serif';
-    ctx.fillText(stSpec.subBanner, 520, 68);
-    ctx.fillText(stSpec.subBanner2 || stSpec.dimsLabel, 1528, 68);
+    ctx.fillStyle = 'rgba(241,245,249,0.92)';
+    ctx.font = 'bold 38px sans-serif';
+    drawAspectText(ctx, stSpec.subBanner, 520, 72, 0.25);
+    drawAspectText(ctx, stSpec.subBanner2 || stSpec.dimsLabel, 1528, 72, 0.25);
   }
 
   const tex = new THREE.CanvasTexture(c);
@@ -667,35 +778,219 @@ function makeParkWallTexture(stSpec, maxAniso) {
   return tex;
 }
 
-function makeCollegeVideoboardTexture(title, sub1, sub2, bgHex, accentHex, maxAniso) {
+function makeCollegeVideoboardTexture(title, sub1, sub2, bgHex, accentHex, maxAniso, footer = '') {
   const c = document.createElement('canvas');
   c.width = 512;
   c.height = 256;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = bgHex;
-  ctx.fillRect(0, 0, 512, 256);
-  ctx.strokeStyle = accentHex;
-  ctx.lineWidth = 8;
-  ctx.strokeRect(10, 10, 492, 236);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAniso;
 
-  ctx.fillStyle = 'rgba(255,255,255,0.06)';
-  ctx.fillRect(26, 26, 460, 54);
-  ctx.fillStyle = accentHex;
-  ctx.font = 'bold 24px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText(title, 256, 61);
+  const drawNormal = () => {
+    ctx.fillStyle = bgHex;
+    ctx.fillRect(0, 0, 512, 256);
+    ctx.strokeStyle = accentHex;
+    ctx.lineWidth = 8;
+    ctx.strokeRect(10, 10, 492, 236);
 
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 24px monospace';
-  ctx.fillText(sub1, 256, 134);
-  ctx.fillStyle = '#cbd5e1';
-  ctx.font = 'bold 17px monospace';
-  ctx.fillText(sub2, 256, 184);
+    ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    ctx.fillRect(24, 24, 464, 54);
+    ctx.fillStyle = accentHex;
+    ctx.font = '900 23px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(title, 256, 59);
 
-  ctx.fillStyle = accentHex;
-  ctx.font = 'bold 14px sans-serif';
-  ctx.fillText('RAPSODO HITTING 2.0 · LIVE TELEMETRY', 256, 224);
+    ctx.fillStyle = '#09111d';
+    ctx.fillRect(32, 92, 448, 92);
+    ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(32, 92, 448, 92);
 
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 17px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('VIS   0 0 1  0 2 0  0 0 0   3  6 0', 48, 126);
+    ctx.fillStyle = '#fde047';
+    ctx.fillText('HOME  1 0 2  0 0 1  0 1 -   5  9 0', 48, 162);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = 'bold 16px sans-serif';
+    ctx.fillText(sub1, 256, 206);
+
+    ctx.fillStyle = accentHex;
+    ctx.font = 'bold 14px sans-serif';
+    ctx.fillText(footer || sub2 || 'STADIUM VIDEOBOARD', 256, 232);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+  };
+
+  const drawHomeRun = (info = {}, flashOn = true) => {
+    const hi = info.accentHex || accentHex || '#fde047';
+    ctx.fillStyle = flashOn ? '#09111d' : '#181026';
+    ctx.fillRect(0, 0, 512, 256);
+    ctx.strokeStyle = flashOn ? '#fde047' : hi;
+    ctx.lineWidth = 12;
+    ctx.strokeRect(10, 10, 492, 236);
+
+    ctx.fillStyle = flashOn ? 'rgba(250, 204, 21, 0.2)' : 'rgba(56, 189, 248, 0.16)';
+    ctx.fillRect(22, 24, 468, 52);
+    ctx.fillStyle = flashOn ? '#fde047' : '#ffffff';
+    ctx.font = '900 32px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(info.outcome ? String(info.outcome).toUpperCase() : 'HOME RUN!', 256, 61);
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = '900 46px monospace';
+    const distTxt = info.dist != null ? `${Math.round(info.dist)} FT` : 'CRUSHED!';
+    ctx.fillText(distTxt, 256, 134);
+
+    ctx.fillStyle = hi;
+    ctx.font = 'bold 20px monospace';
+    const evTxt = info.exitVelo != null ? `${info.exitVelo} MPH` : '105+ MPH';
+    const laTxt = info.launchAngle != null ? `${info.launchAngle}° LA` : 'BARREL';
+    ctx.fillText(`${evTxt}  ·  ${laTxt}`, 256, 182);
+
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = 'bold 15px sans-serif';
+    ctx.fillText(title, 256, 224);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+  };
+
+  drawNormal();
+  tex.userData.boardMeta = { canvas: c, ctx, tex, drawNormal, drawHomeRun };
+  return tex;
+}
+
+function makeHsScoreboardTexture(headerText, schoolSub, bgHex, accentHex, maxAniso) {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAniso;
+
+  const drawNormal = () => {
+    ctx.fillStyle = bgHex || '#0f172a';
+    ctx.fillRect(0, 0, 512, 256);
+    ctx.strokeStyle = accentHex || '#facc15';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(8, 8, 496, 240);
+
+    ctx.fillStyle = accentHex || '#facc15';
+    ctx.font = '900 26px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(headerText, 256, 46);
+
+    ctx.fillStyle = '#090d16';
+    ctx.fillRect(28, 62, 456, 118);
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(28, 62, 456, 118);
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = 'bold 16px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('INNING  1  2  3  4  5  6  7   R  H  E', 42, 90);
+    ctx.fillStyle = '#fb923c';
+    ctx.font = 'bold 22px monospace';
+    ctx.fillText('GUEST   0  1  0  0  1  0  0   2  5  1', 42, 128);
+    ctx.fillStyle = '#facc15';
+    ctx.fillText('HOME    1  0  2  0  1  0  -   4  7  0', 42, 162);
+
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = 'bold 18px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('BALL [1]   STRIKE [2]   OUT [1]', 256, 208);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.fillText(schoolSub, 256, 232);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+  };
+
+  const drawHomeRun = (info = {}, flashOn = true) => {
+    ctx.fillStyle = bgHex || '#0f172a';
+    ctx.fillRect(0, 0, 512, 256);
+    ctx.strokeStyle = flashOn ? '#fde047' : accentHex || '#facc15';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(8, 8, 496, 240);
+
+    ctx.fillStyle = flashOn ? '#fde047' : '#ffffff';
+    ctx.font = '900 30px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('HOME RUN!', 256, 58);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 44px monospace';
+    ctx.fillText(info.dist != null ? `${Math.round(info.dist)} FT` : 'YARD!', 256, 128);
+
+    ctx.fillStyle = accentHex || '#facc15';
+    ctx.font = 'bold 20px monospace';
+    ctx.fillText(`${info.exitVelo != null ? info.exitVelo : 102} MPH · ${info.launchAngle != null ? info.launchAngle : 28}°`, 256, 176);
+
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = 'bold 15px sans-serif';
+    ctx.fillText(headerText, 256, 222);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+  };
+
+  drawNormal();
+  tex.userData.boardMeta = { canvas: c, ctx, tex, drawNormal, drawHomeRun };
+  return tex;
+}
+
+function makeParkingLotTexture(maxAniso) {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#334155';
+  ctx.fillRect(0, 0, 512, 512);
+  ctx.fillStyle = 'rgba(15,23,42,0.22)';
+  for (let i = 0; i < 4500; i++) {
+    ctx.fillRect((i * 73) % 512, (i * 137) % 512, 2, 2);
+  }
+  ctx.fillStyle = '#e2e8f0';
+  // Twin parking rows + driving aisle
+  for (let x = 24; x < 500; x += 64) {
+    ctx.fillRect(x, 20, 5, 130);
+    ctx.fillRect(x, 362, 5, 130);
+  }
+  ctx.fillStyle = '#facc15';
+  ctx.fillRect(0, 252, 512, 5);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 2);
+  tex.anisotropy = maxAniso;
+  return tex;
+}
+
+function makeFootballFieldTexture(maxAniso) {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  for (let i = 0; i < 12; i++) {
+    ctx.fillStyle = i % 2 === 0 ? '#166534' : '#15803d';
+    ctx.fillRect(i * (512 / 12), 0, 512 / 12 + 1, 256);
+  }
+  ctx.fillStyle = '#1e3a8a';
+  ctx.fillRect(0, 0, 42, 256);
+  ctx.fillRect(470, 0, 42, 256);
+  ctx.fillStyle = '#f8fafc';
+  for (let i = 1; i <= 11; i++) {
+    ctx.fillRect(i * (512 / 12) - 1, 0, 3, 256);
+  }
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(2, 2, 508, 252);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = maxAniso;
@@ -1947,14 +2242,14 @@ function createSweptStripGeometry(innerDistFn, outerDistFn, yInnerFn, yOuterFn, 
 }
 
 function buildTopCopingTube(distFn, heightFn, startPhi, endPhi, slices, radius, mat) {
-  // Break at big vertical steps (e.g., Fenway Green Monster 37 -> 17 -> 5 ft) cleanly
+  // Break cleanly at vertical wall height steps (Fenway 37->17->5, Grossmont 7.5->14->17, Granite 7.5->16)
   const segments = [[]];
   let prevH = null;
   for (let i = 0; i <= slices; i++) {
     const phi = startPhi + (i / slices) * (endPhi - startPhi);
     const d = distFn(phi);
     const h = heightFn(phi);
-    if (prevH !== null && Math.abs(h - prevH) > 4) {
+    if (prevH !== null && Math.abs(h - prevH) > 2.2) {
       segments.push([]);
     }
     segments[segments.length - 1].push(new THREE.Vector3(Math.sin(phi) * d, h + radius * 0.65, -Math.cos(phi) * d));
@@ -1971,21 +2266,23 @@ function buildTopCopingTube(distFn, heightFn, startPhi, endPhi, slices, radius, 
 }
 
 function buildMountainRange(opts = {}) {
-  // Continuous Multi-Octave Sculpted Terrain Backdrop with realistic ridges, foothills, optional snowline & crag peak
-  const cols = 76;
-  const rows = 18;
-  const minDist = opts.minDist || 515;
-  const depth = opts.depth || 270;
-  const maxHeight = opts.maxHeight || 165;
-  const phiSpan = opts.phiSpan || 1.18;
+  // Continuous Multi-Octave Distant Topographic Ridge — broad natural foothills or crags, smoothly haze-blended on the horizon
+  const cols = 80;
+  const rows = 20;
+  const minDist = opts.minDist || 680;
+  const depth = opts.depth || 300;
+  const maxHeight = opts.maxHeight || 135;
+  const phiSpan = opts.phiSpan || 1.24;
+  const phiCenter = opts.phiCenter != null ? opts.phiCenter : 0;
   const seed = opts.seed || 1.3;
   const cragPhi = opts.cragPhi != null ? opts.cragPhi : null;
   const cragAmp = opts.cragAmp || 0;
   const snowThreshold = opts.snowThreshold != null ? opts.snowThreshold : 2.0;
+  const sharpFold = Boolean(opts.sharpFold);
 
-  const cLow = new THREE.Color(opts.lowHex || '#1e2c22');
-  const cMid = new THREE.Color(opts.midHex || '#35483d');
-  const cPeak = new THREE.Color(opts.peakHex || '#5f6f7e');
+  const cLow = new THREE.Color(opts.lowHex || '#2c3d2a');
+  const cMid = new THREE.Color(opts.midHex || '#4c5f4c');
+  const cPeak = new THREE.Color(opts.peakHex || '#7b8fa3');
   const cSnow = new THREE.Color(opts.snowHex || '#e2e8f0');
 
   const pos = [];
@@ -1995,27 +2292,28 @@ function buildMountainRange(opts = {}) {
   for (let r = 0; r <= rows; r++) {
     const vr = r / rows;
     const dist = minDist + vr * depth;
-    const ridgeEnv = Math.pow(Math.sin(vr * Math.PI), 0.78);
+    const ridgeEnv = Math.pow(Math.sin(vr * Math.PI), 0.68);
     for (let c = 0; c <= cols; c++) {
       const uc = c / cols;
-      const phi = -phiSpan + uc * (phiSpan * 2);
-      const o1 = Math.sin(uc * Math.PI * 3.1 + seed) * 0.42;
-      const o2 = Math.cos(uc * Math.PI * 7.4 + vr * 2.4 + seed * 1.7) * 0.24;
-      const o3 = Math.sin(uc * Math.PI * 16.5 + vr * 5.2 + seed * 0.6) * 0.11;
-      const o4 = Math.cos(uc * Math.PI * 29.0 + vr * 9.5) * 0.045;
-      // Sharp faceted ridge crease via abs-folded noise
-      const fold = (1 - Math.abs(Math.sin(uc * Math.PI * 4.8 + seed * 2.1 + vr * 1.2))) * 0.26;
+      const phi = phiCenter - phiSpan + uc * (phiSpan * 2);
+      const edgeFade = Math.sin(uc * Math.PI);
+      const o1 = Math.sin(uc * Math.PI * 2.4 + seed) * 0.34;
+      const o2 = Math.cos(uc * Math.PI * 5.6 + vr * 2.1 + seed * 1.7) * 0.22;
+      const o3 = Math.sin(uc * Math.PI * 13.0 + vr * 4.4 + seed * 0.6) * 0.10;
+      const fold = sharpFold
+        ? (1 - Math.abs(Math.sin(uc * Math.PI * 4.2 + seed * 2.1 + vr * 1.1))) * 0.24
+        : Math.cos(uc * Math.PI * 4.0 + seed * 2.1) * 0.08;
       const crag =
         cragPhi != null && cragAmp > 0
-          ? Math.exp(-Math.pow((phi - cragPhi) / 0.16, 2)) * Math.exp(-Math.pow((vr - 0.56) / 0.24, 2)) * cragAmp
+          ? Math.exp(-Math.pow((phi - cragPhi) / 0.18, 2)) * Math.exp(-Math.pow((vr - 0.56) / 0.26, 2)) * cragAmp
           : 0;
 
-      const shapeF = Math.max(0, 0.32 + o1 + o2 + o3 + o4 + fold);
-      const rawH = Math.max(0, shapeF * maxHeight * ridgeEnv + crag);
+      const shapeF = Math.max(0.06, (0.42 + o1 + o2 + o3 + fold) * (0.35 + 0.65 * edgeFade));
+      const rawH = Math.max(0, shapeF * maxHeight * ridgeEnv + crag * edgeFade);
 
       const x = Math.sin(phi) * dist;
       const z = -Math.cos(phi) * dist;
-      pos.push(x, rawH - 3, z);
+      pos.push(x, rawH - 4, z);
 
       const hNorm = clamp(rawH / Math.max(40, maxHeight + cragAmp * 0.45), 0, 1);
       const col = cLow
@@ -2049,8 +2347,8 @@ function buildMountainRange(opts = {}) {
     g,
     new THREE.MeshStandardMaterial({
       vertexColors: true,
-      roughness: 0.95,
-      metalness: 0.02,
+      roughness: 0.98,
+      metalness: 0.0,
       side: THREE.DoubleSide
     })
   );
@@ -2188,6 +2486,9 @@ function buildNaturalPineOrOakGrove(positions, trunkMat, leafMat, isPine = true)
 
   const dummy = new THREE.Object3D();
   const tint = new THREE.Color();
+  const canopyPalette = isPine
+    ? ['#143620', '#194227', '#1e4f2f', '#122f1c']
+    : ['#1f4b28', '#26582f', '#2d6336', '#1b4022'];
   positions.forEach((p, idx) => {
     const s = 0.85 + ((idx * 37) % 30) / 100;
     dummy.position.set(p[0], 0, p[1]);
@@ -2206,8 +2507,9 @@ function buildNaturalPineOrOakGrove(positions, trunkMat, leafMat, isPine = true)
     dummy.updateMatrix();
     crowns.setMatrixAt(idx * 2 + 1, dummy.matrix);
 
-    tint.setHSL(0.36 + ((idx % 5) - 2) * 0.012, 0.48, 0.24 + (idx % 4) * 0.03);
+    tint.set(canopyPalette[idx % canopyPalette.length]).convertSRGBToLinear();
     crowns.setColorAt(idx * 2, tint);
+    tint.set(canopyPalette[(idx + 1) % canopyPalette.length]).convertSRGBToLinear();
     crowns.setColorAt(idx * 2 + 1, tint);
   });
   trunks.instanceMatrix.needsUpdate = true;
@@ -2362,18 +2664,25 @@ function createSolidSteppedBowlParts(wallDistFn, dOff, dSpan, steps, y0, y1, yBa
   return { seatsGeom, shellGeom };
 }
 
-function buildSupportColumns(wallDistFn, dCenter, yBottom, yTop, startPhi, endPhi, count, rad, mat) {
-  const h = Math.max(2, yTop - yBottom);
-  const geom = new THREE.CylinderGeometry(rad * 0.88, rad * 1.08, h, 12);
-  geom.translate(0, yBottom + h * 0.5, 0);
+function buildSupportColumns(wallDistFn, dCenter, yBottom, yTopOrFn, startPhi, endPhi, count, rad, mat) {
+  const isFn = typeof yTopOrFn === 'function';
+  const baseH = isFn ? 1.0 : Math.max(2, yTopOrFn - yBottom);
+  const geom = new THREE.CylinderGeometry(rad * 0.88, rad * 1.08, baseH, 12);
+  geom.translate(0, isFn ? 0.5 : yBottom + baseH * 0.5, 0);
   const inst = new THREE.InstancedMesh(geom, mat, count);
   const dummy = new THREE.Object3D();
   for (let i = 0; i < count; i++) {
     const t = count === 1 ? 0.5 : i / (count - 1);
     const phi = startPhi + t * (endPhi - startPhi);
-    const r = wallDistFn(clamp(phi, -0.785, 0.785)) + dCenter;
-    dummy.position.set(Math.sin(phi) * r, 0, -Math.cos(phi) * r);
+    const phiC = clamp(phi, -0.785, 0.785);
+    const r = wallDistFn(phiC) + dCenter;
+    dummy.position.set(Math.sin(phi) * r, isFn ? yBottom : 0, -Math.cos(phi) * r);
     dummy.rotation.set(0, -phi, 0);
+    if (isFn) {
+      dummy.scale.set(1, Math.max(2, yTopOrFn(phiC) - yBottom), 1);
+    } else {
+      dummy.scale.set(1, 1, 1);
+    }
     dummy.updateMatrix();
     inst.setMatrixAt(i, dummy.matrix);
   }
@@ -2528,16 +2837,55 @@ function makeSculptedCleatMesh(mat, scale = 1.0) {
 
 function buildStadiumLightTowers(stSpec, towerAngles, concreteMat, steelMat) {
   const grp = new THREE.Group();
-  const bulbMat = new THREE.MeshBasicMaterial({ color: '#f8fafc' });
+  const bulbMatEven = new THREE.MeshBasicMaterial({ color: '#f8fafc' });
+  const bulbMatOdd = new THREE.MeshBasicMaterial({ color: '#f8fafc' });
+
+  // Soft radial bulb halo texture (zero hard circle edges against night sky)
+  const haloCanvas = document.createElement('canvas');
+  haloCanvas.width = 64;
+  haloCanvas.height = 64;
+  const hctx = haloCanvas.getContext('2d');
+  const hGrad = hctx.createRadialGradient(32, 32, 2, 32, 32, 31);
+  hGrad.addColorStop(0, 'rgba(255, 255, 255, 1.0)');
+  hGrad.addColorStop(0.35, 'rgba(224, 242, 254, 0.55)');
+  hGrad.addColorStop(0.7, 'rgba(186, 230, 253, 0.14)');
+  hGrad.addColorStop(1, 'rgba(186, 230, 253, 0.0)');
+  hctx.fillStyle = hGrad;
+  hctx.fillRect(0, 0, 64, 64);
+  const haloTex = new THREE.CanvasTexture(haloCanvas);
+
+  // Smooth vertical-fade volumetric beam texture so floodlight cones dissolve naturally into night air
+  const beamCanvas = document.createElement('canvas');
+  beamCanvas.width = 32;
+  beamCanvas.height = 128;
+  const bctx = beamCanvas.getContext('2d');
+  const bGrad = bctx.createLinearGradient(0, 0, 0, 128);
+  bGrad.addColorStop(0, 'rgba(255, 255, 255, 0.72)');
+  bGrad.addColorStop(0.28, 'rgba(224, 242, 254, 0.36)');
+  bGrad.addColorStop(0.68, 'rgba(186, 230, 253, 0.09)');
+  bGrad.addColorStop(1, 'rgba(186, 230, 253, 0.0)');
+  bctx.fillStyle = bGrad;
+  bctx.fillRect(0, 0, 32, 128);
+  const beamTex = new THREE.CanvasTexture(beamCanvas);
+
+  const glowHaloMat = new THREE.MeshBasicMaterial({
+    color: '#e0f2fe',
+    map: haloTex,
+    transparent: true,
+    opacity: 0.0,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending
+  });
   const beamMats = [];
+  const headGroups = [];
   const frameMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.46, metalness: 0.52 });
 
   const colsPerBank = 6;
   const rowsPerBank = 3;
-  const totalBulbs = towerAngles.length * colsPerBank * rowsPerBank;
-  const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.95, 10, 8), bulbMat, totalBulbs);
+  const bulbGeom = new THREE.SphereGeometry(0.95, 10, 8);
+  const glowHaloGeom = new THREE.PlaneGeometry(4.6, 4.6);
   const dummy = new THREE.Object3D();
-  let bulbIdx = 0;
 
   // Tapered LatheGeometry architectural concrete-steel stanchion tower
   const towerProfile = [
@@ -2556,8 +2904,11 @@ function buildStadiumLightTowers(stSpec, towerAngles, concreteMat, steelMat) {
     bevelSize: 0.35,
     bevelSegments: 2
   });
+  const coneGeom = new THREE.ConeGeometry(34, 165, 18, 1, true);
+  coneGeom.translate(0, -82.5, 0);
+  coneGeom.rotateX(-Math.PI / 2);
 
-  for (const phi of towerAngles) {
+  towerAngles.forEach((phi, tIdx) => {
     const d = stSpec.wallDist(phi) + 86;
     const tx = Math.sin(phi) * d;
     const tz = -Math.cos(phi) * d;
@@ -2580,25 +2931,36 @@ function buildStadiumLightTowers(stSpec, towerAngles, concreteMat, steelMat) {
       new THREE.Vector3(0, 0, -1.0)
     ]);
     headGrp.add(new THREE.Mesh(new THREE.TubeGeometry(armCurve, 8, 0.72, 10, false), concreteMat));
-    grp.add(headGrp);
 
-    headGrp.updateMatrixWorld(true);
+    const bulbsEven = new THREE.InstancedMesh(bulbGeom, bulbMatEven, 9);
+    const bulbsOdd = new THREE.InstancedMesh(bulbGeom, bulbMatOdd, 9);
+    const halos = new THREE.InstancedMesh(glowHaloGeom, glowHaloMat, 18);
+    let ei = 0;
+    let oi = 0;
+    let hi = 0;
     for (let r = 0; r < rowsPerBank; r++) {
       for (let c = 0; c < colsPerBank; c++) {
-        const lx = -9.5 + c * 3.8;
-        const ly = -3.0 + r * 3.0;
-        dummy.position.set(lx, ly, 0.35);
-        dummy.position.applyMatrix4(headGrp.matrixWorld);
+        dummy.position.set(-9.5 + c * 3.8, -3.0 + r * 3.0, 0.35);
+        dummy.rotation.set(0, 0, 0);
         dummy.updateMatrix();
-        bulbs.setMatrixAt(bulbIdx++, dummy.matrix);
+        if ((r + c) % 2 === 0) bulbsEven.setMatrixAt(ei++, dummy.matrix);
+        else bulbsOdd.setMatrixAt(oi++, dummy.matrix);
+        dummy.position.z = 0.65;
+        dummy.updateMatrix();
+        halos.setMatrixAt(hi++, dummy.matrix);
       }
     }
+    bulbsEven.instanceMatrix.needsUpdate = true;
+    bulbsOdd.instanceMatrix.needsUpdate = true;
+    halos.instanceMatrix.needsUpdate = true;
+    bulbsEven.computeBoundingSphere();
+    bulbsOdd.computeBoundingSphere();
+    halos.computeBoundingSphere();
+    headGrp.add(bulbsEven, bulbsOdd, halos);
 
-    const coneGeom = new THREE.ConeGeometry(34, 155, 18, 1, true);
-    coneGeom.translate(0, -77.5, 0);
-    coneGeom.rotateX(-Math.PI / 2);
     const beamMat = new THREE.MeshBasicMaterial({
       color: '#e0f2fe',
+      map: beamTex,
       transparent: true,
       opacity: 0.035,
       depthWrite: false,
@@ -2609,12 +2971,23 @@ function buildStadiumLightTowers(stSpec, towerAngles, concreteMat, steelMat) {
     const beamCone = new THREE.Mesh(coneGeom, beamMat);
     beamCone.position.set(0, 0, 1.5);
     headGrp.add(beamCone);
-  }
-  bulbs.instanceMatrix.needsUpdate = true;
-  bulbs.computeBoundingSphere();
-  grp.add(bulbs);
-  grp.userData.bulbMat = bulbMat;
+
+    grp.add(headGrp);
+    headGroups.push({
+      headGrp,
+      idx: tIdx,
+      baseRx: headGrp.rotation.x,
+      baseRy: headGrp.rotation.y,
+      baseRz: headGrp.rotation.z
+    });
+  });
+
+  grp.userData.bulbMat = bulbMatEven;
+  grp.userData.bulbMatEven = bulbMatEven;
+  grp.userData.bulbMatOdd = bulbMatOdd;
+  grp.userData.glowHaloMat = glowHaloMat;
   grp.userData.beamMats = beamMats;
+  grp.userData.headGroups = headGroups;
   return grp;
 }
 
@@ -2637,14 +3010,15 @@ function buildCompositePitcher(maxAniso, ballTex) {
   root.add(makePlayerShadowDisc(1.2));
 
   const pantsMat = new THREE.MeshStandardMaterial({ color: '#f1f5f9', roughness: 0.72 });
-  const stirrupMat = new THREE.MeshStandardMaterial({ color: '#b91c1c', roughness: 0.65 });
+  const stirrupMat = new THREE.MeshStandardMaterial({ color: '#b91c1c', roughness: 0.62 });
+  const stripeWhiteMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.5 });
   const jerseyTex = makeJerseyFrontTexture('#1e3a8a', '#ef4444', '24', maxAniso);
   const jerseyMat = new THREE.MeshStandardMaterial({ map: jerseyTex, roughness: 0.56 });
   const sleeveMat = new THREE.MeshStandardMaterial({ color: '#1e3a8a', roughness: 0.62 });
-  const undershirtMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.7 });
+  const undershirtMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.68 });
   const skinMat = new THREE.MeshStandardMaterial({ color: '#d99b72', roughness: 0.62 });
-  const navyMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.5 });
-  const gloveMat = new THREE.MeshStandardMaterial({ color: '#854d0e', roughness: 0.48 });
+  const navyMat = new THREE.MeshPhysicalMaterial({ color: '#0f172a', roughness: 0.42, clearcoat: 0.35 });
+  const gloveMat = new THREE.MeshPhysicalMaterial({ color: '#854d0e', roughness: 0.42, clearcoat: 0.4 });
 
   const bodyPivot = new THREE.Group();
   root.add(bodyPivot);
@@ -2697,7 +3071,7 @@ function buildCompositePitcher(maxAniso, ballTex) {
   headGroup.add(head, cap, capBtn, visor);
   torsoPivot.add(headGroup);
 
-  // Smooth Organic Legs (Lathe thigh/calf + stirrup sock + Capsule cleat)
+  // Smooth Organic Legs (Lathe thigh/calf + double-striped stirrup sock + Capsule cleat)
   const thighGeom = makeSculptedLimbGeom(0.245, 0.185, 1.4);
   const calfGeom = makeSculptedLimbGeom(0.185, 0.13, 1.24);
   const sockGeom = makeSculptedLimbGeom(0.168, 0.134, 0.68);
@@ -2711,8 +3085,11 @@ function buildCompositePitcher(maxAniso, ballTex) {
     knee.position.set(0, -1.36, 0);
     const calf = new THREE.Mesh(calfGeom, pantsMat);
     const stirrup = new THREE.Mesh(sockGeom, stirrupMat);
+    const sockBand = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.02, 6, 14), stripeWhiteMat);
+    sockBand.rotation.x = Math.PI / 2;
+    sockBand.position.set(0, -0.56, 0);
     const shoe = makeSculptedCleatMesh(navyMat, 1.0);
-    knee.add(calf, stirrup, shoe);
+    knee.add(calf, stirrup, sockBand, shoe);
     hip.add(knee);
     return { hip, knee };
   };
@@ -2783,14 +3160,15 @@ function buildCompositeBatter(maxAniso) {
   root.add(makePlayerShadowDisc(1.2));
 
   const pantsMat = new THREE.MeshStandardMaterial({ color: '#f1f5f9', roughness: 0.72 });
-  const stirrupMat = new THREE.MeshStandardMaterial({ color: '#0284c7', roughness: 0.65 });
+  const stirrupMat = new THREE.MeshStandardMaterial({ color: '#0284c7', roughness: 0.6 });
   const jerseyTex = makeJerseyFrontTexture('#0f172a', '#38bdf8', '17', maxAniso);
-  const jerseyMat = new THREE.MeshStandardMaterial({ map: jerseyTex, roughness: 0.56 });
-  const sleeveMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.62 });
-  const helmetMat = new THREE.MeshPhysicalMaterial({ color: '#0f172a', roughness: 0.22, metalness: 0.22, clearcoat: 0.78 });
+  const jerseyMat = new THREE.MeshStandardMaterial({ map: jerseyTex, roughness: 0.54 });
+  const sleeveMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.58 });
+  const helmetMat = new THREE.MeshPhysicalMaterial({ color: '#0f172a', roughness: 0.16, metalness: 0.25, clearcoat: 0.92 });
   const skinMat = new THREE.MeshStandardMaterial({ color: '#d99b72', roughness: 0.64 });
-  const gloveMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.48 });
-  const cleatMat = new THREE.MeshStandardMaterial({ color: '#090d14', roughness: 0.52 });
+  const gloveMat = new THREE.MeshPhysicalMaterial({ color: '#f8fafc', roughness: 0.38, clearcoat: 0.25 });
+  const wristStrapMat = new THREE.MeshStandardMaterial({ color: '#38bdf8', roughness: 0.45 });
+  const cleatMat = new THREE.MeshPhysicalMaterial({ color: '#090d14', roughness: 0.38, clearcoat: 0.35 });
 
   const thighGeom = makeSculptedLimbGeom(0.235, 0.18, 1.38);
   const calfGeom = makeSculptedLimbGeom(0.18, 0.128, 1.24);
@@ -2806,9 +3184,13 @@ function buildCompositeBatter(maxAniso) {
     knee.position.set(0, -1.34, 0);
     const shoe = makeSculptedCleatMesh(cleatMat, 1.0);
     shoe.rotation.y = Math.PI / 2;
+    const sockBand = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.02, 6, 14), wristStrapMat);
+    sockBand.rotation.x = Math.PI / 2;
+    sockBand.position.set(0, -0.55, 0);
     knee.add(
       new THREE.Mesh(calfGeom, pantsMat),
       new THREE.Mesh(sockGeom, stirrupMat),
+      sockBand,
       shoe
     );
     hip.add(knee);
@@ -2819,14 +3201,22 @@ function buildCompositeBatter(maxAniso) {
   const strideLeg = makeBatterLeg(-0.56, 0.06);
   root.add(backLeg.hip, strideLeg.hip);
 
+  const pelvisGroup = new THREE.Group();
+  pelvisGroup.position.set(0, 2.82, 0);
+  const pelvisMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.41, 0.28, 6, 16), pantsMat);
+  pelvisMesh.rotation.x = Math.PI / 2;
+  pelvisMesh.scale.set(0.84, 1.0, 0.72);
+  pelvisGroup.add(pelvisMesh);
+  root.add(pelvisGroup);
+
   const torsoPivot = new THREE.Group();
-  torsoPivot.position.set(0, 2.85, 0);
+  torsoPivot.position.set(0, 2.88, 0);
   root.add(torsoPivot);
 
   const belt = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.06, 8, 22), cleatMat);
   belt.rotation.x = Math.PI / 2;
   belt.scale.set(0.84, 1.05, 1);
-  belt.position.set(0, 0.08, 0);
+  belt.position.set(0, 0.06, 0);
   torsoPivot.add(belt);
 
   const torso = new THREE.Mesh(makeSculptedTorsoGeom(1.86, 0.64, 0.46, 0.51), jerseyMat);
@@ -2836,15 +3226,18 @@ function buildCompositeBatter(maxAniso) {
   torso.castShadow = true;
   torsoPivot.add(torso);
 
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.036, 8, 18), wristStrapMat);
+  collar.rotation.x = Math.PI / 2;
+  collar.position.set(0.06, 1.9, 0);
   const shoulderL = new THREE.Mesh(new THREE.SphereGeometry(0.21, 12, 10), sleeveMat);
   shoulderL.position.set(0.18, 1.76, 0.52);
   const shoulderR = shoulderL.clone();
   shoulderR.position.z = -0.52;
   const neck = new THREE.Mesh(new THREE.CapsuleGeometry(0.15, 0.16, 6, 12), skinMat);
   neck.position.set(0.06, 2.02, 0);
-  torsoPivot.add(shoulderL, shoulderR, neck);
+  torsoPivot.add(collar, shoulderL, shoulderR, neck);
 
-  // Smooth Contoured C-Flap Batting Helmet + Curved Crescent Visor
+  // Smooth Contoured C-Flap Batting Helmet + Curved Crescent Visor + Metallic Ridge Trim
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.39, 18, 14), skinMat);
   head.position.set(0.1, 2.34, 0);
   head.scale.set(0.95, 1.05, 0.92);
@@ -2873,7 +3266,9 @@ function buildCompositeBatter(maxAniso) {
   const topElbow = new THREE.Group();
   topElbow.position.set(0, -0.84, 0);
   const topFore = new THREE.Mesh(foreArmGeom, skinMat);
-  topElbow.add(topFore);
+  const topWrist = new THREE.Mesh(new THREE.CylinderGeometry(0.098, 0.095, 0.16, 10), wristStrapMat);
+  topWrist.position.set(0, -0.76, 0);
+  topElbow.add(topFore, topWrist);
   topArm.add(topUpper, topElbow);
 
   const bottomArm = new THREE.Group();
@@ -2882,7 +3277,9 @@ function buildCompositeBatter(maxAniso) {
   const botElbow = new THREE.Group();
   botElbow.position.set(0, -0.84, 0);
   const botFore = new THREE.Mesh(foreArmGeom, skinMat);
-  botElbow.add(botFore);
+  const botWrist = new THREE.Mesh(new THREE.CylinderGeometry(0.098, 0.095, 0.16, 10), wristStrapMat);
+  botWrist.position.set(0, -0.76, 0);
+  botElbow.add(botFore, botWrist);
   bottomArm.add(botUpper, botElbow);
 
   const handsGroup = new THREE.Group();
@@ -2898,6 +3295,7 @@ function buildCompositeBatter(maxAniso) {
 
   return {
     root,
+    pelvisGroup,
     backLeg,
     strideLeg,
     strideLegPivot: strideLeg.hip,
@@ -2926,15 +3324,15 @@ function buildCompositeBatter(maxAniso) {
    ========================================================= */
 function buildCatcherAndUmpire() {
   const grp = new THREE.Group();
-  const gearMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.42, metalness: 0.22 });
-  const padMat = new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.48 });
-  const ribAccentMat = new THREE.MeshStandardMaterial({ color: '#0284c7', roughness: 0.4 });
+  const gearMat = new THREE.MeshPhysicalMaterial({ color: '#0f172a', roughness: 0.24, metalness: 0.26, clearcoat: 0.85 });
+  const padMat = new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.46 });
+  const ribAccentMat = new THREE.MeshStandardMaterial({ color: '#0284c7', roughness: 0.36 });
   const jerseyMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.62 });
   const pantMat = new THREE.MeshStandardMaterial({ color: '#f1f5f9', roughness: 0.72 });
   const skinMat = new THREE.MeshStandardMaterial({ color: '#d99b72', roughness: 0.62 });
   const umpShirtMat = new THREE.MeshStandardMaterial({ color: '#38bdf8', roughness: 0.62 });
   const umpPantMat = new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.72 });
-  const mittMat = new THREE.MeshStandardMaterial({ color: '#854d0e', roughness: 0.46 });
+  const mittMat = new THREE.MeshPhysicalMaterial({ color: '#854d0e', roughness: 0.42, clearcoat: 0.38 });
   const maskMetalMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.85, roughness: 0.22 });
 
   // 1. Anatomically Proportioned Squatting Catcher (Feet flat in catcher's box, connected glove arm + mitt!)
@@ -2973,7 +3371,7 @@ function buildCatcherAndUmpire() {
     catcher.add(thigh, kneeCap, shinGuard, kneeSaver, cleat);
   });
 
-  // Forward-leaning Catcher Torso & Ribbed Chest Protector
+  // Forward-leaning Catcher Torso & Ribbed Chest Protector + Shoulder Straps & Buckles
   const cTorso = new THREE.Group();
   cTorso.position.set(0, 1.4, 0.2);
   cTorso.rotation.x = 0.28; // natural forward athletic lean toward home plate
@@ -2997,7 +3395,9 @@ function buildCatcherAndUmpire() {
     const shCap = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), ribAccentMat);
     shCap.scale.set(1.1, 0.75, 1.0);
     shCap.position.set(sx, 1.56, -0.04);
-    cTorso.add(shCap);
+    const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.14, 0.05), maskMetalMat);
+    buckle.position.set(sx * 0.55, 1.38, -0.42);
+    cTorso.add(shCap, buckle);
   });
 
   // Neck + Hockey-Style Catcher Helmet + Wire Mask + Dangling Throat Guard
@@ -3084,10 +3484,23 @@ function buildCatcherAndUmpire() {
   const uShirt = new THREE.Mesh(makeSculptedTorsoGeom(1.86, 0.64, 0.52, 0.56), umpShirtMat);
   uShirt.position.set(0, 0.96, 0);
   uShirt.scale.set(1.06, 1.0, 0.88);
-  const uProtector = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.96, 0.24), gearMat);
-  uProtector.position.set(0, 1.1, -0.34);
-  const uBallBag = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.42, 0.38), gearMat);
-  uBallBag.position.set(-0.58, 0.28, 0);
+  const uProtector = new THREE.Mesh(
+    new THREE.ExtrudeGeometry(makeRoundedRectShape(0.88, 0.94, 0.16), {
+      depth: 0.18,
+      bevelEnabled: true,
+      bevelThickness: 0.04,
+      bevelSize: 0.04,
+      bevelSegments: 2
+    }),
+    gearMat
+  );
+  uProtector.position.set(0, 1.1, -0.44);
+  const uBallBag = new THREE.Mesh(
+    new THREE.ExtrudeGeometry(makeRoundedRectShape(0.36, 0.4, 0.08), { depth: 0.12, bevelEnabled: false }),
+    gearMat
+  );
+  uBallBag.rotation.y = Math.PI / 2;
+  uBallBag.position.set(-0.56, 0.28, 0);
   const uNeck = new THREE.Mesh(new THREE.CapsuleGeometry(0.15, 0.16, 6, 10), skinMat);
   uNeck.position.set(0, 1.92, 0);
   const uHead = new THREE.Mesh(new THREE.SphereGeometry(0.38, 18, 14), skinMat);
@@ -3205,13 +3618,14 @@ function buildPitchingMachine() {
 function buildFieldDefenders() {
   // 7 Sculpted Articulated Field Defenders (1B, 2B, SS, 3B, LF, CF, RF) using Lathe limbs & curved caps
   const grp = new THREE.Group();
-  const jerseyMat = new THREE.MeshStandardMaterial({ color: '#1e3a8a', roughness: 0.55 });
-  const stirrupMat = new THREE.MeshStandardMaterial({ color: '#b91c1c', roughness: 0.65 });
+  const jerseyMat = new THREE.MeshStandardMaterial({ color: '#1e3a8a', roughness: 0.54 });
+  const stirrupMat = new THREE.MeshStandardMaterial({ color: '#b91c1c', roughness: 0.62 });
+  const sockBandMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.5 });
   const pantsMat = new THREE.MeshStandardMaterial({ color: '#f1f5f9', roughness: 0.7 });
   const beltMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.45 });
   const skinMat = new THREE.MeshStandardMaterial({ color: '#d99b72', roughness: 0.62 });
-  const capMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.5 });
-  const gloveMat = new THREE.MeshStandardMaterial({ color: '#854d0e', roughness: 0.48 });
+  const capMat = new THREE.MeshPhysicalMaterial({ color: '#0f172a', roughness: 0.4, clearcoat: 0.32 });
+  const gloveMat = new THREE.MeshPhysicalMaterial({ color: '#854d0e', roughness: 0.42, clearcoat: 0.38 });
   const laceMat = new THREE.MeshStandardMaterial({ color: '#b45309', roughness: 0.52 });
 
   const thighGeom = makeSculptedLimbGeom(0.24, 0.17, 1.38);
@@ -3237,6 +3651,7 @@ function buildFieldDefenders() {
     { id: 'RF', x: 168, z: -245, baseYaw: 0.46, phase: 5.3 }
   ];
 
+  const lockRingGeom = new THREE.RingGeometry(2.0, 2.75, 24);
   const defenders = [];
   for (const s of slots) {
     const root = new THREE.Group();
@@ -3244,21 +3659,36 @@ function buildFieldDefenders() {
     root.rotation.y = s.baseYaw;
     root.add(makePlayerShadowDisc(1.2));
 
-    // Athletic ready crouch legs + pro stirrup socks
-    [-0.36, 0.36].forEach((lx) => {
-      const thigh = new THREE.Mesh(thighGeom, pantsMat);
-      thigh.position.set(lx, 2.58, 0);
-      thigh.rotation.set(0.34, 0, lx < 0 ? 0.08 : -0.08);
+    const lockRing = new THREE.Mesh(
+      lockRingGeom,
+      new THREE.MeshBasicMaterial({ color: '#00e5ff', side: THREE.DoubleSide, transparent: true, opacity: 0.78, depthWrite: false })
+    );
+    lockRing.rotation.x = -Math.PI / 2;
+    lockRing.position.set(0, 0.09, 0);
+    lockRing.visible = false;
+    root.add(lockRing);
+
+    const makeDefLeg = (lx) => {
+      const hip = new THREE.Group();
+      hip.position.set(lx, 2.66, 0);
+      hip.rotation.set(0.3, 0, lx < 0 ? 0.06 : -0.06);
+      hip.add(new THREE.Mesh(thighGeom, pantsMat));
+      const knee = new THREE.Group();
+      knee.position.set(0, -1.34, 0);
+      knee.rotation.set(-0.28, 0, 0);
       const shin = new THREE.Mesh(shinGeom, pantsMat);
-      shin.position.set(lx * 1.1, 1.3, -0.44);
-      shin.rotation.set(-0.22, 0, 0);
       const sock = new THREE.Mesh(sockGeom, stirrupMat);
-      sock.position.set(lx * 1.1, 1.3, -0.44);
-      sock.rotation.set(-0.22, 0, 0);
+      const sockBand = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.018, 6, 12), sockBandMat);
+      sockBand.rotation.x = Math.PI / 2;
+      sockBand.position.set(0, -0.54, 0);
       const cleat = makeSculptedCleatMesh(beltMat, 1.0);
-      cleat.position.set(lx * 1.1, 1.33, -0.16);
-      root.add(thigh, shin, sock, cleat);
-    });
+      knee.add(shin, sock, sockBand, cleat);
+      hip.add(knee);
+      root.add(hip);
+      return { hip, knee };
+    };
+    const lLeg = makeDefLeg(0.34);
+    const rLeg = makeDefLeg(-0.34);
 
     const pelvis = new THREE.Mesh(pelvisGeom, pantsMat);
     pelvis.rotation.z = Math.PI / 2;
@@ -3323,10 +3753,91 @@ function buildFieldDefenders() {
 
     upper.add(torso, neck, head, cap, visor, gloveArm, throwArm);
     grp.add(root);
-    defenders.push({ root, upper, baseX: s.x, baseZ: s.z, baseYaw: s.baseYaw, phase: s.phase });
+    defenders.push({
+      id: s.id,
+      root,
+      upper,
+      lockRing,
+      lHip: lLeg.hip,
+      lKnee: lLeg.knee,
+      rHip: rLeg.hip,
+      rKnee: rLeg.knee,
+      gloveArm,
+      gFore,
+      throwArm,
+      tFore,
+      baseX: s.x,
+      baseZ: s.z,
+      baseYaw: s.baseYaw,
+      phase: s.phase,
+      stridePhase: 0,
+      curYaw: s.baseYaw
+    });
   }
 
   return { grp, defenders };
+}
+
+function buildBaserunner(maxAniso) {
+  const root = new THREE.Group();
+  root.add(makePlayerShadowDisc(1.15));
+  const pantsMat = new THREE.MeshStandardMaterial({ color: '#f1f5f9', roughness: 0.72 });
+  const stirrupMat = new THREE.MeshStandardMaterial({ color: '#0284c7', roughness: 0.6 });
+  const jerseyMat = new THREE.MeshStandardMaterial({ map: makeJerseyFrontTexture('#0f172a', '#38bdf8', '17', maxAniso), roughness: 0.54 });
+  const helmetMat = new THREE.MeshPhysicalMaterial({ color: '#0f172a', roughness: 0.16, metalness: 0.25, clearcoat: 0.9 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: '#d99b72', roughness: 0.64 });
+  const cleatMat = new THREE.MeshPhysicalMaterial({ color: '#090d14', roughness: 0.38, clearcoat: 0.35 });
+
+  const thighG = makeSculptedLimbGeom(0.23, 0.17, 1.36);
+  const shinG = makeSculptedLimbGeom(0.17, 0.125, 1.26);
+  const armG = makeSculptedLimbGeom(0.15, 0.11, 0.86);
+  const foreG = makeSculptedLimbGeom(0.115, 0.085, 0.8);
+
+  const makeRunnerLeg = (lx) => {
+    const hip = new THREE.Group();
+    hip.position.set(lx, 2.66, 0);
+    hip.add(new THREE.Mesh(thighG, pantsMat));
+    const knee = new THREE.Group();
+    knee.position.set(0, -1.32, 0);
+    knee.add(new THREE.Mesh(shinG, pantsMat), makeSculptedCleatMesh(cleatMat, 0.98));
+    hip.add(knee);
+    root.add(hip);
+    return { hip, knee };
+  };
+  const lLeg = makeRunnerLeg(0.32);
+  const rLeg = makeRunnerLeg(-0.32);
+
+  const upper = new THREE.Group();
+  upper.position.set(0, 2.7, 0);
+  root.add(upper);
+  const torso = new THREE.Mesh(makeSculptedTorsoGeom(1.86, 0.62, 0.46, 0.51), jerseyMat);
+  torso.position.set(0, 0.94, 0);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.36, 14, 12), skinMat);
+  head.position.set(0, 2.22, 0.04);
+  const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.41, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.58), helmetMat);
+  helmet.position.set(0, 2.28, 0.04);
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.036, 6, 12), stirrupMat);
+  collar.rotation.x = Math.PI / 2;
+  collar.position.set(0, 1.84, 0.04);
+
+  const makeRunnerArm = (ax) => {
+    const sh = new THREE.Group();
+    sh.position.set(ax, 1.64, 0);
+    sh.add(new THREE.Mesh(armG, jerseyMat));
+    const el = new THREE.Group();
+    el.position.set(0, -0.82, 0);
+    el.rotation.x = -0.95;
+    el.add(new THREE.Mesh(foreG, skinMat));
+    sh.add(el);
+    upper.add(sh);
+    return sh;
+  };
+  const lArm = makeRunnerArm(0.62);
+  const rArm = makeRunnerArm(-0.62);
+  upper.add(torso, head, helmet, collar);
+  root.visible = false;
+
+  return { root, upper, lHip: lLeg.hip, lKnee: lLeg.knee, rHip: rLeg.hip, rKnee: rLeg.knee, lArm, rArm, stridePhase: 0 };
 }
 
 /* =========================================================
@@ -3440,12 +3951,12 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
     const g = sctx.createLinearGradient(0, 0, 0, 256);
     g.addColorStop(0, topHex);
     g.addColorStop(0.45, midHex);
-    g.addColorStop(0.7, lowHex);
-    g.addColorStop(1, '#0b1828');
+    g.addColorStop(0.75, lowHex);
+    g.addColorStop(1, lowHex);
     sctx.fillStyle = g;
     sctx.fillRect(0, 0, 4, 256);
     skyTex.needsUpdate = true;
-    scene.fog = new THREE.Fog(lowHex, 580, 1340);
+    scene.fog = new THREE.Fog(lowHex, 660, 1480);
   }
 
   /* =========================================================
@@ -3466,8 +3977,7 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
   turfGround.receiveShadow = true;
   fieldGroup.add(turfGround);
 
-  // True MLB/NCAA Regulation 95-ft Skinned Infield Dirt Arc centered on Pitcher's Mound (0, -60.5)
-  // Remember: ShapeGeometry rotated -PI/2 around X maps shape (sx, sy) -> world (sx, 0, -sy)!
+  // Extended Home-Plate Dirt Apron + 95-ft Skinned Infield Dirt Arc (zero green grass directly behind plate/catcher/umpire!)
   const skinnedShape = new THREE.Shape();
   const arcCx = 0;
   const arcCy = 60.5;
@@ -3476,15 +3986,15 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
   const arcEndA = 0.54;
   const x3bStart = arcCx + Math.cos(arcStartA) * arcR;
   const y3bStart = arcCy + Math.sin(arcStartA) * arcR;
-  skinnedShape.moveTo(-14.5, 4.5);
+  skinnedShape.moveTo(-18.5, 2.5);
   skinnedShape.lineTo(x3bStart, y3bStart);
   const arcSteps = 56;
   for (let i = 1; i <= arcSteps; i++) {
     const a = arcStartA + (i / arcSteps) * (arcEndA - arcStartA);
     skinnedShape.lineTo(arcCx + Math.cos(a) * arcR, arcCy + Math.sin(a) * arcR);
   }
-  skinnedShape.lineTo(14.5, 4.5);
-  skinnedShape.quadraticCurveTo(0, -14.5, -14.5, 4.5);
+  skinnedShape.lineTo(18.5, 2.5);
+  skinnedShape.quadraticCurveTo(0, -34.0, -18.5, 2.5);
   skinnedShape.closePath();
 
   const infieldDirt = new THREE.Mesh(new THREE.ShapeGeometry(skinnedShape), dirtMat);
@@ -3548,10 +4058,27 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
   rubber.position.set(0, 0.82, -60.5);
   fieldGroup.add(rubber);
 
-  const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.78, 0.07, 5), baseMat);
-  plate.position.set(0, 0.05, 0);
-  plate.rotation.y = Math.PI;
-  fieldGroup.add(plate);
+  const plateShape = new THREE.Shape();
+  plateShape.moveTo(-0.71, 0.71);
+  plateShape.lineTo(0.71, 0.71);
+  plateShape.lineTo(0.71, 0.0);
+  plateShape.lineTo(0.0, -0.71);
+  plateShape.lineTo(-0.71, 0.0);
+  plateShape.closePath();
+  const plateEdgeMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.75 });
+  const plateRim = new THREE.Mesh(
+    new THREE.ExtrudeGeometry(plateShape, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.08, bevelSegments: 2 }),
+    plateEdgeMat
+  );
+  plateRim.rotation.x = -Math.PI / 2;
+  plateRim.position.set(0, 0.015, 0);
+  const plate = new THREE.Mesh(
+    new THREE.ExtrudeGeometry(plateShape, { depth: 0.07, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 2 }),
+    baseMat
+  );
+  plate.rotation.x = -Math.PI / 2;
+  plate.position.set(0, 0.04, 0);
+  fieldGroup.add(plateRim, plate);
 
   const bagGeom = new THREE.ExtrudeGeometry(makeRoundedRectShape(1.5, 1.5, 0.22), {
     depth: 0.2,
@@ -3560,13 +4087,17 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
     bevelSize: 0.04,
     bevelSegments: 2
   });
+  const baseAnchorMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', roughness: 0.52, metalness: 0.45 });
   const makeBase = (x, z) => {
+    const anchor = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.06, 1.1), baseAnchorMat);
+    anchor.rotation.y = Math.PI / 4;
+    anchor.position.set(x, 0.03, z);
     const b = new THREE.Mesh(bagGeom, baseMat);
     b.rotation.x = -Math.PI / 2;
     b.rotation.z = Math.PI / 4;
-    b.position.set(x, 0.04, z);
+    b.position.set(x, 0.055, z);
     b.castShadow = true;
-    fieldGroup.add(b);
+    fieldGroup.add(anchor, b);
   };
   makeBase(63.64, -63.64);
   makeBase(0, -127.28);
@@ -3587,7 +4118,23 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
     bevelSegments: 2
   });
 
+  const dugoutWoodMat = new THREE.MeshStandardMaterial({ color: '#78350f', roughness: 0.72 });
+  const coolerMat = new THREE.MeshStandardMaterial({ color: '#ea580c', roughness: 0.42 });
+  const rackWoodMat = new THREE.MeshStandardMaterial({ color: '#b45309', roughness: 0.56 });
+  const rackAlloyMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.65, roughness: 0.28 });
+  const dugHelmetMat = new THREE.MeshPhysicalMaterial({ color: '#1e3a8a', roughness: 0.18, metalness: 0.12, clearcoat: 0.92, clearcoatRoughness: 0.08 });
+  const foulBaselineDirtMat = dirtMat;
+
   [-1, 1].forEach((side) => {
+    // Continuous clay baseline apron extending from home plate circle cleanly down 1B/3B lines to the warning track
+    const baselineDirt = new THREE.Mesh(new THREE.PlaneGeometry(8.2, 316), foulBaselineDirtMat);
+    baselineDirt.rotation.x = -Math.PI / 2;
+    baselineDirt.rotation.z = side * (Math.PI / 4);
+    const dirMid = 178;
+    baselineDirt.position.set(-side * dirMid * Math.SQRT1_2, 0.023, -dirMid * Math.SQRT1_2);
+    baselineDirt.receiveShadow = true;
+    fieldGroup.add(baselineDirt);
+
     const lineLen = 355;
     const chalk = new THREE.Mesh(new THREE.PlaneGeometry(0.42, lineLen), chalkMat);
     chalk.rotation.x = -Math.PI / 2;
@@ -3596,7 +4143,7 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
     chalk.position.set(-side * mid * Math.SQRT1_2, 0.05, -mid * Math.SQRT1_2);
     fieldGroup.add(chalk);
 
-    // Sculpted Architectural 1B & 3B Dugout Shells with Curved Roof & Safety Rail
+    // Sculpted Architectural 1B & 3B Dugout Shells with Interior Bench, Helmet Cubbies, Bat Rack & Cooler
     const dug = new THREE.Group();
     dug.position.set(side * 68, 0, -28);
     dug.rotation.y = side * (Math.PI / 4);
@@ -3611,36 +4158,72 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
     const rail = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 34.5, 6, 10), baseMat);
     rail.rotation.z = Math.PI / 2;
     rail.position.set(0, 2.5, -side * 3.8);
-    dug.add(roof, backWall, trim, rail);
+    const benchPlank = new THREE.Mesh(new THREE.BoxGeometry(31, 0.36, 1.8), dugoutWoodMat);
+    benchPlank.position.set(0, 1.55, side * 1.4);
+    const stepTread1 = new THREE.Mesh(new THREE.BoxGeometry(33, 0.35, 1.6), dugoutRoofMat);
+    stepTread1.position.set(0, 0.22, -side * 2.4);
+    const stepTread2 = new THREE.Mesh(new THREE.BoxGeometry(32, 0.35, 1.6), dugoutRoofMat);
+    stepTread2.position.set(0, 0.6, -side * 1.0);
+    // Helmet cubby shelf + 5 clearcoat helmets along back wall
+    const shelf = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.18, 0.9), dugoutWoodMat);
+    shelf.position.set(-4.5, 3.8, side * 2.55);
+    dug.add(shelf);
+    for (let hi = 0; hi < 5; hi++) {
+      const hm = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.65), dugHelmetMat);
+      hm.position.set(-8.3 + hi * 1.9, 3.92, side * 2.55);
+      dug.add(hm);
+    }
+    // Dugout bat rack + 4 upright bats
+    const batRackBar = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.2, 0.6), dugoutWoodMat);
+    batRackBar.position.set(6.5, 3.15, side * 2.55);
+    dug.add(batRackBar);
+    for (let bi = 0; bi < 4; bi++) {
+      const dbat = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.055, 2.75, 8), bi % 2 === 0 ? rackWoodMat : rackAlloyMat);
+      dbat.position.set(4.6 + bi * 1.25, 2.15, side * 2.55);
+      dug.add(dbat);
+    }
+    // Sideline hydration cooler on stand
+    const cooler = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.68, 1.65, 14), coolerMat);
+    cooler.position.set(13.6, 2.05, side * 1.3);
+    const coolerLid = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.76, 0.22, 14), baseMat);
+    coolerLid.position.set(13.6, 2.95, side * 1.3);
+    dug.add(roof, backWall, trim, rail, benchPlank, stepTread1, stepTread2, cooler, coolerLid);
     fieldGroup.add(dug);
+
+    const onDeckClay = new THREE.Mesh(new THREE.CircleGeometry(3.8, 24), foulBaselineDirtMat);
+    onDeckClay.rotation.x = -Math.PI / 2;
+    onDeckClay.position.set(side * 16, 0.042, 8);
+    fieldGroup.add(onDeckClay);
 
     const onDeck = new THREE.Mesh(new THREE.RingGeometry(2.2, 2.6, 28), chalkMat);
     onDeck.rotation.x = -Math.PI / 2;
     onDeck.position.set(side * 16, 0.055, 8);
     fieldGroup.add(onDeck);
-
-    const coachBox = new THREE.Mesh(new THREE.RingGeometry(2.1, 2.35, 4), chalkMat);
-    coachBox.rotation.x = -Math.PI / 2;
-    coachBox.scale.set(0.7, 1.5, 1);
-    coachBox.position.set(side * 80, 0.055, -62);
-    fieldGroup.add(coachBox);
   });
 
-  const addRectChalkBox = (cx, cz, width, length, lineW = 0.18) => {
+  const addRectChalkBox = (cx, cz, width, length, lineW = 0.18, ry = 0) => {
+    const boxGrp = new THREE.Group();
+    boxGrp.position.set(cx, 0.054, cz);
+    boxGrp.rotation.y = ry;
     const hw = width * 0.5;
     const hl = length * 0.5;
     const top = new THREE.Mesh(new THREE.PlaneGeometry(width + lineW, lineW), chalkMat);
     top.rotation.x = -Math.PI / 2;
-    top.position.set(cx, 0.054, cz - hl);
+    top.position.set(0, 0, -hl);
     const bot = top.clone();
-    bot.position.z = cz + hl;
+    bot.position.z = hl;
     const left = new THREE.Mesh(new THREE.PlaneGeometry(lineW, length + lineW), chalkMat);
     left.rotation.x = -Math.PI / 2;
-    left.position.set(cx - hw, 0.054, cz);
+    left.position.set(-hw, 0, 0);
     const right = left.clone();
-    right.position.x = cx + hw;
-    fieldGroup.add(top, bot, left, right);
+    right.position.x = hw;
+    boxGrp.add(top, bot, left, right);
+    fieldGroup.add(boxGrp);
   };
+
+  // True MLB/NCAA Rulebook 4ft x 16ft Rectangular 1B & 3B Chalk Coach's Boxes aligned cleanly to baselines
+  addRectChalkBox(-79, -62, 4.2, 16.0, 0.22, Math.PI / 4);
+  addRectChalkBox(79, -62, 4.2, 16.0, 0.22, -Math.PI / 4);
 
   // True 4ft x 6ft Rectangular Left & Right Batter's Boxes (MLB rulebook proportions)
   addRectChalkBox(-3.0, 0.35, 4.0, 6.0, 0.17);
@@ -3673,6 +4256,9 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
   const fieldDefenders = buildFieldDefenders();
   scene.add(fieldDefenders.grp);
 
+  const baserunner = buildBaserunner(maxAniso);
+  scene.add(baserunner.root);
+
   const batPivot = new THREE.Group();
   batPivot.position.set(-2.32, 3.85, 0.58);
   batPivot.scale.setScalar(0.9);
@@ -3687,7 +4273,7 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
     batGroups[id] = batGrp;
   }
 
-  // Stitched Baseball + Shadow + Apex + Landing Ring
+  // Stitched Baseball + Thrown Fielding Ball + Shadow + Apex + Landing Ring
   const ballMesh = new THREE.Mesh(
     new THREE.SphereGeometry(0.32, 18, 14),
     new THREE.MeshStandardMaterial({ map: ballTex, roughness: 0.42, metalness: 0.05 })
@@ -3695,6 +4281,14 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
   ballMesh.castShadow = true;
   ballMesh.visible = false;
   scene.add(ballMesh);
+
+  const throwBallMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(0.32, 14, 12),
+    new THREE.MeshStandardMaterial({ map: ballTex, roughness: 0.42, metalness: 0.05 })
+  );
+  throwBallMesh.castShadow = true;
+  throwBallMesh.visible = false;
+  scene.add(throwBallMesh);
 
   const ballShadow = new THREE.Mesh(
     new THREE.CircleGeometry(1.15, 16),
@@ -3770,6 +4364,119 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
       sp.mat.opacity = 1;
       sp.mesh.visible = true;
     }
+  }
+
+  // Zero-GC 3D Home Run Fireworks InstancedMesh + Celebration Light Show State
+  const FIREWORK_COUNT = 96;
+  const fwPx = new Float32Array(FIREWORK_COUNT);
+  const fwPy = new Float32Array(FIREWORK_COUNT);
+  const fwPz = new Float32Array(FIREWORK_COUNT);
+  const fwVx = new Float32Array(FIREWORK_COUNT);
+  const fwVy = new Float32Array(FIREWORK_COUNT);
+  const fwVz = new Float32Array(FIREWORK_COUNT);
+  const fwLife = new Float32Array(FIREWORK_COUNT);
+  const fwMaxLife = new Float32Array(FIREWORK_COUNT);
+  const fwPalette = ['#fde047', '#38bdf8', '#f43f5e', '#a855f7', '#4ade80', '#ffffff'];
+  const _fwDummy = new THREE.Object3D();
+  const _fwColor = new THREE.Color('#fde047');
+  const fwGeom = new THREE.SphereGeometry(0.68, 7, 6);
+  const fwMat = new THREE.MeshBasicMaterial({ color: '#ffffff', fog: false });
+  const fwMesh = new THREE.InstancedMesh(fwGeom, fwMat, FIREWORK_COUNT);
+  fwMesh.frustumCulled = false;
+  fwMesh.visible = false;
+  for (let i = 0; i < FIREWORK_COUNT; i++) {
+    _fwDummy.position.set(0, -100, 0);
+    _fwDummy.scale.set(0, 0, 0);
+    _fwDummy.updateMatrix();
+    fwMesh.setMatrixAt(i, _fwDummy.matrix);
+    _fwColor.set(fwPalette[i % fwPalette.length]);
+    fwMesh.setColorAt(i, _fwColor);
+  }
+  fwMesh.instanceMatrix.needsUpdate = true;
+  if (fwMesh.instanceColor) fwMesh.instanceColor.needsUpdate = true;
+  fwMesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 75, -240), 750);
+  scene.add(fwMesh);
+
+  const celebrationState = {
+    active: false,
+    timer: 0,
+    lightShowTimer: 0,
+    burstWave: 0,
+    flashStep: -1,
+    info: { outcome: 'HOME RUN', dist: 420, exitVelo: 108, launchAngle: 28, accentHex: '#38bdf8' }
+  };
+
+  function launchFireworkWave(waveIdx) {
+    if (curStadiumId === 'cage') return;
+    const st = stadiumSpecs[curStadiumId] || stadiumSpecs.sdsu;
+    const cfR = typeof st.wallDist === 'function' ? st.wallDist(0) : 400;
+    const waveOffset = (waveIdx % 3) * 32;
+    const centers = [
+      [-cfR * 0.34, 88 + (waveIdx % 2) * 24, -cfR * 0.96],
+      [0, 108 + (waveIdx % 2) * 18, -cfR * 1.06],
+      [cfR * 0.34, 92 + ((waveIdx + 1) % 2) * 24, -cfR * 0.96]
+    ];
+    for (let k = 0; k < 32; k++) {
+      const i = waveOffset + k;
+      const c = centers[k % 3];
+      const theta = ((k * 137.5) % 360) * (Math.PI / 180);
+      const elev = (((k * 53) % 100) / 100 - 0.32) * Math.PI * 0.85;
+      const spd = 28 + ((k * 19) % 24);
+      fwPx[i] = c[0];
+      fwPy[i] = c[1];
+      fwPz[i] = c[2];
+      fwVx[i] = Math.cos(theta) * Math.cos(elev) * spd;
+      fwVy[i] = Math.sin(elev) * spd + 14;
+      fwVz[i] = Math.sin(theta) * Math.cos(elev) * spd;
+      fwMaxLife[i] = 1.65 + ((k * 7) % 5) * 0.14;
+      fwLife[i] = fwMaxLife[i];
+      _fwColor.set(fwPalette[(k + waveIdx) % fwPalette.length]);
+      fwMesh.setColorAt(i, _fwColor);
+    }
+    if (fwMesh.instanceColor) fwMesh.instanceColor.needsUpdate = true;
+    fwMesh.visible = true;
+  }
+
+  function triggerCelebration(info = {}) {
+    celebrationState.active = true;
+    celebrationState.timer = 5.2;
+    celebrationState.lightShowTimer = 5.2;
+    celebrationState.burstWave = 1;
+    celebrationState.flashStep = 0;
+    celebrationState.info = {
+      outcome: info.outcome || 'HOME RUN',
+      dist: info.dist || 420,
+      exitVelo: info.exitVelo || 108,
+      launchAngle: info.launchAngle || 28,
+      accentHex: info.accentHex || '#38bdf8'
+    };
+    launchFireworkWave(0);
+    const activeGrp = stadiumGroups[curStadiumId];
+    if (activeGrp && activeGrp.userData && activeGrp.userData.boardMeta && typeof activeGrp.userData.boardMeta.drawHomeRun === 'function') {
+      activeGrp.userData.boardMeta.drawHomeRun(celebrationState.info, true);
+    }
+  }
+
+  function resetCelebration() {
+    celebrationState.active = false;
+    celebrationState.timer = 0;
+    celebrationState.lightShowTimer = 0;
+    celebrationState.burstWave = 0;
+    celebrationState.flashStep = -1;
+    fwMesh.visible = false;
+    for (let i = 0; i < FIREWORK_COUNT; i++) {
+      fwLife[i] = 0;
+      _fwDummy.position.set(0, -100, 0);
+      _fwDummy.scale.set(0, 0, 0);
+      _fwDummy.updateMatrix();
+      fwMesh.setMatrixAt(i, _fwDummy.matrix);
+    }
+    fwMesh.instanceMatrix.needsUpdate = true;
+    const activeGrp = stadiumGroups[curStadiumId];
+    if (activeGrp && activeGrp.userData && activeGrp.userData.boardMeta && typeof activeGrp.userData.boardMeta.drawNormal === 'function') {
+      activeGrp.userData.boardMeta.drawNormal();
+    }
+    applyLightingToActivePark();
   }
 
   // Zero-GC 3D Wind-Drift Chalk/Air Mote Layer across Outfield
@@ -4023,14 +4730,25 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
       backstopPad.position.set(0, 2.75, cageZBack);
       const backstopNet = new THREE.Mesh(new THREE.PlaneGeometry(cageW * 2, cagePeak - 5), netMat);
       backstopNet.position.set(0, 5.5 + (cagePeak - 5) * 0.5, cageZBack);
+      const backEndWall = new THREE.Mesh(new THREE.BoxGeometry(cageW * 2 + 4, cagePeak + 4, 2.0), darkDeckMat);
+      backEndWall.position.set(0, (cagePeak + 4) * 0.5, cageZBack + 2.2);
 
       const farWall = new THREE.Mesh(new THREE.BoxGeometry(cageW * 2 + 2, 14, 2.2), padWallMat);
       farWall.position.set(0, 7, cageZFront);
       const farTopCap = new THREE.Mesh(new THREE.BoxGeometry(cageW * 2 + 2, 1.0, 2.5), yellowMat);
       farTopCap.position.set(0, 14.3, cageZFront);
+      const farEndUpper = new THREE.Mesh(new THREE.BoxGeometry(cageW * 2 + 4, cagePeak - 12, 2.0), darkDeckMat);
+      farEndUpper.position.set(0, 14 + (cagePeak - 12) * 0.5, cageZFront - 2.2);
       const farNet = new THREE.Mesh(new THREE.PlaneGeometry(cageW * 2, cagePeak - 13), netMat);
       farNet.position.set(0, 14 + (cagePeak - 13) * 0.5, cageZFront + 0.5);
-      grp.add(backstopPad, backstopNet, farWall, farTopCap, farNet);
+      grp.add(backstopPad, backstopNet, backEndWall, farWall, farTopCap, farEndUpper, farNet);
+
+      // Opaque insulated facility side walls sealing out outdoor sky dome
+      [-1, 1].forEach((side) => {
+        const extSideWall = new THREE.Mesh(new THREE.BoxGeometry(2.0, cagePeak * 0.72, cageLen + 8), darkDeckMat);
+        extSideWall.position.set(side * (cageW + 2.4), cagePeak * 0.36, cageZMid);
+        grp.add(extSideWall);
+      });
 
       [100, 200, 280].forEach((d) => {
         const stripe = new THREE.Mesh(new THREE.PlaneGeometry(cageW * 1.9, 1.2), d === 280 ? yellowMat : chalkMat);
@@ -4083,7 +4801,36 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
       rapGrp.add(unitBody, lens);
       grp.add(rapGrp);
 
-      const kioskTex = makeCollegeVideoboardTexture('RAPSODO HITTING 2.0 LAB', 'EXIT VELO · SPIN · LAUNCH', 'D1 INDOOR PERFORMANCE BAY', '#0b1628', '#38bdf8', maxAniso);
+      const kc = document.createElement('canvas');
+      kc.width = 512;
+      kc.height = 256;
+      const kctx = kc.getContext('2d');
+      kctx.fillStyle = '#09111d';
+      kctx.fillRect(0, 0, 512, 256);
+      kctx.strokeStyle = '#38bdf8';
+      kctx.lineWidth = 8;
+      kctx.strokeRect(8, 8, 496, 240);
+      kctx.fillStyle = 'rgba(56,189,248,0.14)';
+      kctx.fillRect(20, 20, 472, 48);
+      kctx.fillStyle = '#38bdf8';
+      kctx.font = '900 24px sans-serif';
+      kctx.textAlign = 'center';
+      kctx.fillText('RAPSODO HITTING 2.0 LAB', 256, 52);
+      kctx.fillStyle = '#f8fafc';
+      kctx.font = 'bold 20px monospace';
+      kctx.textAlign = 'left';
+      kctx.fillText('EXIT VELO :  LIVE TRACKING', 40, 108);
+      kctx.fillStyle = '#fde047';
+      kctx.fillText('LAUNCH °  :  OPTICAL CAPTURE', 40, 144);
+      kctx.fillStyle = '#7dd3fc';
+      kctx.fillText('SPIN RPM  :  HIGH-SPEED CAM', 40, 180);
+      kctx.fillStyle = '#94a3b8';
+      kctx.font = 'bold 15px sans-serif';
+      kctx.textAlign = 'center';
+      kctx.fillText('D1 INDOOR PERFORMANCE BAY · PRO TURF CAGE', 256, 224);
+      const kioskTex = new THREE.CanvasTexture(kc);
+      kioskTex.colorSpace = THREE.SRGBColorSpace;
+      kioskTex.anisotropy = maxAniso;
       const kioskScreen = new THREE.Mesh(new THREE.PlaneGeometry(14, 7.5), new THREE.MeshBasicMaterial({ map: kioskTex, fog: false }));
       kioskScreen.position.set(-22, 6.2, -32);
       kioskScreen.rotation.y = 0.56;
@@ -4131,7 +4878,7 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
       'hs-corona': '#143b24',
       'hs-rb': '#133a24',
       'hs-cchs': '#14532d',
-      'hs-tp': '#6b1d2f',
+      'hs-tp': '#23423a',
       'hs-monte-vista': '#7f1d1d',
       'hs-poway': '#1e3a8a',
       'hs-granite': '#172554',
@@ -4162,7 +4909,7 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
       'hs-corona': '#475569',
       'hs-rb': '#475569',
       'hs-cchs': '#14532d',
-      'hs-tp': '#6b1d2f',
+      'hs-tp': '#23423a',
       'hs-monte-vista': '#7f1d1d',
       'hs-poway': '#1e3a8a',
       'hs-granite': '#1e40af',
@@ -4174,39 +4921,40 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
     const accentColor = stSpec.wallCap || '#00E5FF';
     const chairHex = chairPalette[id] || '#1d4ed8';
     const padHex = backWallPalette[id] || '#102a4e';
+    const wallCapMat = new THREE.MeshStandardMaterial({ color: stSpec.wallCap || '#facc15', roughness: 0.36, metalness: 0.18 });
+    const hsPressMat = new THREE.MeshStandardMaterial({
+      color: id === 'hs-monte-vista' || id === 'hs-corona' ? '#efe5d0' : '#e2e8f0',
+      roughness: 0.74
+    });
 
-    // Park-Specific Architectural Masonry/Facade Material (Brick, Sandstone, Concrete, Spanish Stucco)
+    // Park-Specific Architectural Masonry/Facade Material (Brick ONLY on real brick parks; Sandstone on Petco; Concrete/Stucco elsewhere)
     let masonryTex = null;
     if (
       id === 'fenway' ||
       id === 'wrigley' ||
       id === 'oracle' ||
-      id === 'sc-founders' ||
-      id === 'app-state' ||
-      id === 'petco' ||
       id === 'coors' ||
-      id === 'stanford' ||
-      id === 'hs-corona' ||
-      id === 'hs-cchs' ||
-      id === 'hs-monte-vista' ||
-      id === 'hs-santana'
+      id === 'sc-founders' ||
+      id === 'app-state'
     ) {
-      const bHex =
-        id === 'sc-founders' || id === 'app-state' || id === 'hs-monte-vista'
-          ? '#7a2722'
-          : id === 'stanford'
-            ? '#8c3b2b'
-            : id === 'hs-santana'
-              ? '#4c1d95'
-              : '#7f2f22';
+      const bHex = id === 'coors' ? '#8b3a2e' : id === 'sc-founders' || id === 'app-state' ? '#7a2722' : '#7f2f22';
       masonryTex = makeMasonryTexture(bHex, '#cbbcb0', false, maxAniso);
-    } else if (id === 'yankee' || id === 'sdsu' || id === 'usd' || id === 'byu' || id === 'hs-granite' || id === 'hs-grossmont' || id === 'hs-valhalla') {
-      const sHex = id === 'sdsu' || id === 'usd' ? '#e7dec8' : id === 'byu' ? '#c8a97e' : id === 'hs-granite' || id === 'hs-valhalla' ? '#cbd5e1' : '#dbd7cc';
+    } else if (id === 'petco') {
+      masonryTex = makeMasonryTexture('#dfd0b4', '#b8a88c', true, maxAniso);
+    } else if (id === 'yankee' || id === 'sdsu' || id === 'usd' || id === 'byu' || id === 'stanford') {
+      const sHex =
+        id === 'sdsu' || id === 'usd'
+          ? '#e7dec8'
+          : id === 'byu'
+            ? '#c8a97e'
+            : id === 'stanford'
+              ? '#e2d7c1'
+              : '#dbd7cc';
       masonryTex = makeMasonryTexture(sHex, '#8b96a6', true, maxAniso);
     }
     const exteriorMat = masonryTex
       ? new THREE.MeshStandardMaterial({ map: masonryTex, roughness: 0.82, side: THREE.DoubleSide })
-      : new THREE.MeshStandardMaterial({ color: '#2c3a4f', roughness: 0.85, side: THREE.DoubleSide });
+      : new THREE.MeshStandardMaterial({ color: isHs ? '#334155' : '#2c3a4f', roughness: 0.85, side: THREE.DoubleSide });
 
     // Exterior Apron / Plaza Pavement extending cleanly out to horizon (zero abrupt hollow edge!)
     const outerGroundR = 990;
@@ -4235,9 +4983,9 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
     plazaMesh.receiveShadow = true;
     grp.add(plazaMesh);
 
-    // 2. Outfield Perimeter Wall (HS = Authentic Chain-Link + Windscreen + Steel Posts; Pro/Col = Solid Padded Wall)
+    // 2. Outfield Perimeter Wall (HS = Variable-Height Chain-Link + Windscreen + Steel Posts; Pro/Col = Solid Padded Wall)
     if (isHs) {
-      const fenceH = 8.0;
+      const hsHeightFn = (phi) => (typeof stSpec.wallHeight === 'function' ? stSpec.wallHeight(phi) : 8.0);
       const fenceTex = makeChainLinkFenceTexture(stSpec, maxAniso);
       const fenceMat = new THREE.MeshStandardMaterial({
         map: fenceTex,
@@ -4246,11 +4994,11 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
         roughness: 0.65,
         side: THREE.DoubleSide
       });
-      const fenceGeom = createSweptWallGeometry(stSpec.wallDist, () => fenceH, -0.785, 0.785, 72, 0.15);
+      const fenceGeom = createSweptWallGeometry(stSpec.wallDist, hsHeightFn, -0.785, 0.785, 84, 0.15);
       grp.add(new THREE.Mesh(fenceGeom, fenceMat));
-      grp.add(buildTopCopingTube(stSpec.wallDist, () => fenceH, -0.785, 0.785, 72, 0.42, yellowMat));
-      // Galvanized steel fence posts every ~12ft along the arc
-      grp.add(buildSupportColumns(stSpec.wallDist, 0.2, 0, fenceH + 0.3, -0.785, 0.785, 28, 0.24, steelMat));
+      grp.add(buildTopCopingTube(stSpec.wallDist, hsHeightFn, -0.785, 0.785, 84, 0.42, wallCapMat));
+      // Galvanized steel fence posts every ~12ft matching local height along LF/CF/RF
+      grp.add(buildSupportColumns(stSpec.wallDist, 0.2, 0, (phi) => hsHeightFn(phi) + 0.3, -0.785, 0.785, 28, 0.24, steelMat));
     } else {
       const wallTex = makeParkWallTexture(stSpec, maxAniso);
       const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.56, side: THREE.DoubleSide });
@@ -4262,7 +5010,7 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
       grp.add(buildTopCopingTube(stSpec.wallDist, stSpec.wallHeight, -0.785, 0.785, 96, 0.82, yellowMat));
     }
 
-    // Backstop Knee Wall + Netting Behind Home Plate + Smooth Sweeping Curved Foul-Line Walls (Zero straight jagged sticks!)
+    // Backstop Knee Wall + Netting Behind Home Plate + Smooth Sweeping Curved Foul-Line Walls + Foul Warning Track Apron
     const backstopRadius = isHs ? 44 : 56;
     const railMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.68, roughness: 0.28 });
     const backstopWallMat = new THREE.MeshStandardMaterial({ color: padHex, roughness: 0.62, side: THREE.DoubleSide });
@@ -4279,13 +5027,14 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
         foulNetMat
       )
     );
+    grp.add(buildSupportColumns(() => backstopRadius + 0.4, 0, 0, isHs ? 18.4 : 25.4, Math.PI * 0.74, Math.PI * 1.26, 7, 0.34, railMat));
+    grp.add(buildTopCopingTube(() => backstopRadius + 0.4, () => (isHs ? 18.2 : 25.2), Math.PI * 0.74, Math.PI * 1.26, 28, 0.26, railMat));
 
     const makeCurvedFoulWallFn = (side) => (phi) => {
       const startA = 0.785;
       const endA = Math.PI * 0.72;
       const u = clamp((Math.abs(phi) - startA) / (endA - startA), 0, 1);
       const poleD = stSpec.wallDist(side * 0.785);
-      // Graceful MLB/NCAA concave curved transition from backstop -> dugout apron -> deep corner foul pole
       const eased = u * u * (3 - 2 * u);
       const bow = Math.sin(u * Math.PI) * (isHs ? 18 : 26);
       return poleD * (1 - eased) + backstopRadius * eased + bow;
@@ -4303,7 +5052,24 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
       );
       foulWall.receiveShadow = true;
       grp.add(foulWall);
-      grp.add(buildTopCopingTube(foulDistFn, () => wallH, sPhi, ePhi, 36, 0.36, isHs ? yellowMat : railMat));
+      grp.add(buildTopCopingTube(foulDistFn, () => wallH, sPhi, ePhi, 36, 0.36, isHs ? wallCapMat : railMat));
+
+      // Continuous clay warning track apron sweeping smoothly inside 1B & 3B foul walls
+      const foulWarnMesh = new THREE.Mesh(
+        createSweptStripGeometry(
+          (phi) => foulDistFn(phi) - (isHs ? 9.5 : 12.0),
+          (phi) => foulDistFn(phi) + 1.0,
+          () => 0.032,
+          () => 0.038,
+          sPhi,
+          ePhi,
+          36
+        ),
+        warnMat
+      );
+      foulWarnMesh.receiveShadow = true;
+      grp.add(foulWarnMesh);
+
       // Protective foul-territory netting sweeping cleanly around 1B/3B dugouts
       const netEndPhi = side < 0 ? -1.42 : 1.42;
       grp.add(
@@ -4423,16 +5189,20 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
         grp.add(b1);
       });
     } else if (id === 'sdsu') {
-      // SDSU TONY GWYNN STADIUM: Aztec scarlet/black LF seating pavilion + CF Tony Gwynn Plaza hill
+      // SDSU TONY GWYNN STADIUM: Aztec scarlet/black LF seating pavilion + RCF Tony Gwynn Plaza berm (leaving RF open for enclosed bullpen & Wall of Fame)
       addBowlSection(stSpec.wallDist, { startPhi: -0.77, endPhi: -0.26, dOff: 6, dSpan: 38, y0: 8, y1: 22, steps: 6, yBase: 0 });
-      grp.add(buildOutfieldBerm(stSpec.wallDist, 6, 42, 2.8, 16, 0.22, 0.74, 28, grassBermMat, exteriorMat));
+      grp.add(buildOutfieldBerm(stSpec.wallDist, 6, 40, 2.8, 15, 0.15, 0.36, 20, grassBermMat, exteriorMat));
     } else if (id === 'sc-founders') {
       // SOUTH CAROLINA FOUNDERS PARK: Garnet & black LF/RF lower seating pavilions + berm
       addBowlSection(stSpec.wallDist, { startPhi: -0.77, endPhi: -0.34, dOff: 6, dSpan: 38, y0: 8, y1: 24, steps: 6, yBase: 0 });
       addBowlSection(stSpec.wallDist, { startPhi: 0.34, endPhi: 0.77, dOff: 6, dSpan: 34, y0: 8, y1: 20, steps: 5, yBase: 0 });
     } else if (id === 'vandy') {
-      // VANDERBILT HAWKINS FIELD: 35-ft Green LF Monster seats + RCF Commodore bleachers
-      addBowlSection(stSpec.wallDist, { startPhi: -0.77, endPhi: -0.28, dOff: 5, dSpan: 24, y0: 35, y1: 42, yBase: 34, steps: 3, backDepth: 5, rearExtraH: 4 });
+      // VANDERBILT HAWKINS FIELD: Clean 35-ft LF Monster backed by dark brick athletic complex (NO fake Monster top seats!) + RCF Commodore bleachers
+      const vandyMonsterFacade = new THREE.Mesh(
+        createSweptWallGeometry((phi) => stSpec.wallDist(clamp(phi, -0.785, 0.785)) + 14, () => 43, -0.77, -0.26, 24, 16),
+        new THREE.MeshStandardMaterial({ map: makeMasonryTexture('#5c2d23', '#cbd5e1', false, maxAniso), roughness: 0.78, side: THREE.DoubleSide })
+      );
+      grp.add(vandyMonsterFacade);
       addBowlSection(stSpec.wallDist, { startPhi: 0.24, endPhi: 0.77, dOff: 8, dSpan: 36, y0: 8, y1: 22, steps: 6, yBase: 0 });
     } else if (id === 'pk-park') {
       // OREGON PK PARK: Lush emerald grass berms behind LF/CF + cozy Ducks bullpen terrace
@@ -4457,11 +5227,42 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
       addBowlSection(stSpec.wallDist, { startPhi: 0.22, endPhi: 0.77, dOff: 10, dSpan: 38, y0: 10, y1: 27, steps: 6, yBase: 0 });
       addBowlSection(stSpec.wallDist, { startPhi: 0.24, endPhi: 0.77, dOff: 52, dSpan: 34, y0: 32, y1: 50, yBase: 28, steps: 5 });
     } else if (id === 'coors') {
-      // COORS FIELD: LF & RF Lower Decks + Upper Rooftop Pavilion Decks framing CF Waterfall Rockpile!
+      // COORS FIELD: LF Lower/Upper Decks + Tiered CF Rockpile Flanking Cascade + RF Lower & "The Rooftop" Party Deck w/ Forest-Green Steel Roof!
       addBowlSection(stSpec.wallDist, { startPhi: -0.77, endPhi: -0.21, dOff: 10, dSpan: 40, y0: 10, y1: 29, steps: 7, yBase: 0 });
       addBowlSection(stSpec.wallDist, { startPhi: -0.76, endPhi: -0.22, dOff: 55, dSpan: 36, y0: 35, y1: 56, yBase: 30, steps: 6 });
+      // Center-Field Rockpile tiered bleacher wings flanking the Cascade Waterfall
+      addBowlSection(stSpec.wallDist, { startPhi: -0.20, endPhi: -0.09, dOff: 16, dSpan: 44, y0: 14, y1: 35, steps: 6, yBase: 6, slices: 14 });
+      addBowlSection(stSpec.wallDist, { startPhi: 0.09, endPhi: 0.20, dOff: 16, dSpan: 44, y0: 14, y1: 35, steps: 6, yBase: 6, slices: 14 });
       addBowlSection(stSpec.wallDist, { startPhi: 0.21, endPhi: 0.77, dOff: 10, dSpan: 40, y0: 10, y1: 29, steps: 7, yBase: 0 });
-      addBowlSection(stSpec.wallDist, { startPhi: 0.22, endPhi: 0.76, dOff: 55, dSpan: 36, y0: 35, y1: 56, yBase: 30, steps: 6 });
+      // RF "The Rooftop" tiered pavilion deck + cantilevered forest-green steel roof & pergola
+      addBowlSection(stSpec.wallDist, { startPhi: 0.22, endPhi: 0.76, dOff: 54, dSpan: 40, y0: 35, y1: 54, yBase: 30, steps: 5 });
+      const coorsGreenSteelMat = new THREE.MeshStandardMaterial({ color: '#164e34', roughness: 0.42, metalness: 0.48 });
+      const cedarDeckMat = new THREE.MeshStandardMaterial({ color: '#7c4a26', roughness: 0.82, side: THREE.DoubleSide });
+      const rooftopFloor = new THREE.Mesh(
+        createSweptStripGeometry((phi) => stSpec.wallDist(clamp(phi, -0.785, 0.785)) + 50, (phi) => stSpec.wallDist(clamp(phi, -0.785, 0.785)) + 92, () => 34.5, () => 34.5, 0.23, 0.75, 26),
+        cedarDeckMat
+      );
+      const rooftopCanopy = new THREE.Mesh(
+        createSweptStripGeometry((phi) => stSpec.wallDist(clamp(phi, -0.785, 0.785)) + 54, (phi) => stSpec.wallDist(clamp(phi, -0.785, 0.785)) + 94, () => 56, () => 58, 0.24, 0.74, 26),
+        coorsGreenSteelMat
+      );
+      grp.add(rooftopFloor, rooftopCanopy);
+      grp.add(buildSupportColumns(stSpec.wallDist, 72, 34, 57, 0.25, 0.73, 8, 1.15, coorsGreenSteelMat));
+      grp.add(buildTopCopingTube((phi) => stSpec.wallDist(clamp(phi, -0.785, 0.785)) + 54, () => 56, 0.24, 0.74, 24, 0.95, coorsGreenSteelMat));
+      const umbPurpleMat = new THREE.MeshStandardMaterial({ color: '#6d28d9', roughness: 0.55, side: THREE.DoubleSide });
+      const umbGreenMat = new THREE.MeshStandardMaterial({ color: '#166534', roughness: 0.55, side: THREE.DoubleSide });
+      for (let ui = 0; ui < 6; ui++) {
+        const uphi = 0.27 + ui * 0.088;
+        const ud = stSpec.wallDist(uphi) + 64 + (ui % 2) * 14;
+        const ux = Math.sin(uphi) * ud;
+        const uz = -Math.cos(uphi) * ud;
+        const uy = 38 + (ui % 2) * 5;
+        const uPole = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 8, 8), coorsGreenSteelMat);
+        uPole.position.set(ux, uy + 4, uz);
+        const uCanopy = new THREE.Mesh(new THREE.ConeGeometry(5.6, 2.4, 8, 1, true), ui % 2 === 0 ? umbPurpleMat : umbGreenMat);
+        uCanopy.position.set(ux, uy + 8.4, uz);
+        grp.add(uPole, uCanopy);
+      }
     } else if (id === 'oracle') {
       // ORACLE PARK: Deep LF Lower & Upper Deck + Pierced Brick RF Arcade Opening onto McCovey Cove!
       addBowlSection(stSpec.wallDist, { startPhi: -0.76, endPhi: -0.14, dOff: 10, dSpan: 40, y0: 10, y1: 28, steps: 7, yBase: 0 });
@@ -4502,7 +5303,7 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
           bevelSize: 0.35,
           bevelSegments: 2
         }),
-        exteriorMat
+        hsPressMat
       );
       boothBody.position.set(0, 15.6, -6.0);
       const boothWin = new THREE.Mesh(
@@ -4623,14 +5424,22 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
       if (isPro) {
         addBowlSection(infRadiusFn, { startPhi: Math.PI * 0.54, endPhi: Math.PI * 1.46, dOff: 58, dSpan: 44, y0: 41, y1: 66, yBase: 36, steps: 7, slices: 38, noChairs: true });
         if (id === 'coors') {
-          // Coors Field famous Mile-High Purple Row 20 upper deck band
-          grp.add(
-            new THREE.Mesh(
-              createSweptWallGeometry(() => infRadiusFn() + 80, () => 3.5, Math.PI * 0.62, Math.PI * 1.38, 36, 2.2),
-              new THREE.MeshStandardMaterial({ color: '#4c1d95', roughness: 0.45 })
-            )
+          // Coors Field iconic Mile-High Purple Row 20 fascia ribbon + Forest-Green structural trusses
+          const purpleRowMat = new THREE.MeshStandardMaterial({ color: '#6d28d9', roughness: 0.42 });
+          const homeRibbon = new THREE.Mesh(
+            createSweptWallGeometry(() => infRadiusFn() + 74, () => 1.7, Math.PI * 0.55, Math.PI * 1.45, 38, 1.4),
+            purpleRowMat
           );
-          grp.children[grp.children.length - 1].position.y = 52;
+          homeRibbon.position.y = 48.5;
+          const lfRibbon = new THREE.Mesh(
+            createSweptWallGeometry((phi) => stSpec.wallDist(clamp(phi, -0.785, 0.785)) + 68, () => 1.6, -0.75, -0.24, 24, 1.2),
+            purpleRowMat
+          );
+          lfRibbon.position.y = 43.5;
+          const trussMat = new THREE.MeshStandardMaterial({ color: '#164e34', roughness: 0.4, metalness: 0.5 });
+          grp.add(homeRibbon, lfRibbon);
+          grp.add(buildSupportColumns(infRadiusFn, 60, 62, 76, Math.PI * 0.60, Math.PI * 1.40, 14, 1.05, trussMat));
+          grp.add(buildTopCopingTube(() => infRadiusFn() + 58, () => 74.5, Math.PI * 0.58, Math.PI * 1.42, 42, 1.15, trussMat));
         }
         const roofHex =
           id === 'fenway'
@@ -4640,7 +5449,7 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
               : id === 'petco'
                 ? '#e2e8f0'
                 : id === 'coors'
-                  ? '#1e293b'
+                  ? '#164e34'
                   : '#0f172a';
         grp.add(
           new THREE.Mesh(
@@ -4696,21 +5505,37 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
       grp.add(chairInst);
     }
 
-    // 5. Foul Territory Warmup Bullpen Mounds & Plates
+    // 5. Enclosed Foul Territory Warmup Bullpen Pads + Double Mounds & Plates (Zero floating dirt on open grass)
+    const bpTurfMat = new THREE.MeshStandardMaterial({ color: '#14532d', roughness: 0.88 });
+    const bpFrameMat = new THREE.MeshStandardMaterial({ color: padHex, roughness: 0.65 });
     [-1, 1].forEach((side) => {
-      const bpMound = new THREE.Mesh(new THREE.LatheGeometry(moundPts, 20), dirtMat);
-      bpMound.scale.set(0.65, 0.72, 0.65);
-      bpMound.position.set(side * (isHs ? 98 : 124), 0, -102);
-      const bpPlate = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.45), baseMat);
-      bpPlate.rotation.x = -Math.PI / 2;
-      bpPlate.position.set(side * (isHs ? 98 : 124), 0.62, -102);
-      grp.add(bpMound, bpPlate);
+      const bpGrp = new THREE.Group();
+      bpGrp.position.set(side * (isHs ? 96 : 122), 0, -104);
+      bpGrp.rotation.y = side * (Math.PI / 4);
+      const bpPad = new THREE.Mesh(new THREE.PlaneGeometry(14, 44), bpTurfMat);
+      bpPad.rotation.x = -Math.PI / 2;
+      bpPad.position.y = 0.034;
+      const bpCurb = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.4, 45), bpFrameMat);
+      bpCurb.position.set(-side * 7.2, 0.7, 0);
+      bpGrp.add(bpPad, bpCurb);
+      [-8, 8].forEach((mz) => {
+        const bpM = new THREE.Mesh(new THREE.LatheGeometry(moundPts, 16), dirtMat);
+        bpM.scale.set(0.56, 0.68, 0.56);
+        bpM.position.set(0, 0.03, mz);
+        const bpP = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.42), baseMat);
+        bpP.rotation.x = -Math.PI / 2;
+        bpP.position.set(0, 0.62, mz);
+        const bpHome = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.05, 5), baseMat);
+        bpHome.position.set(0, 0.06, mz + (mz < 0 ? -12 : 12));
+        bpGrp.add(bpM, bpP, bpHome);
+      });
+      grp.add(bpGrp);
     });
 
     // 6. Sculpted LED Stadium Light Towers
     const towerAngles = isHs ? [-0.55, 0.55] : [-0.64, -0.35, -0.1, 0.1, 0.35, 0.64];
     const lightGroup = buildStadiumLightTowers(stSpec, towerAngles, concreteMat, steelMat);
-    if (isHs) lightGroup.scale.set(1, 0.68, 1);
+    if (isHs) lightGroup.scale.set(1, 0.72, 1);
     grp.add(lightGroup);
     grp.userData.lightGroup = lightGroup;
 
@@ -4767,15 +5592,35 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
       return beGrp;
     };
 
-    const boardTex = makeCollegeVideoboardTexture(
-      stSpec.name.toUpperCase(),
-      stSpec.dimsLabel,
-      isPro ? 'MLB STATCAST · HITTRAX TELEMETRY' : isHs ? 'VARSITY PREP SCOREBOARD' : 'D1 RAPSODO · HITTRAX LIVE',
-      padHex,
-      accentColor,
-      maxAniso
-    );
-    const buildVideoboardAt = (x, y, z, w, h, ry = 0, pylonMat = concreteMat) => {
+    const hsBoardSpecs = {
+      'hs-granite': ['SYCUAN · GRANITE HILLS', 'EAGLES BASEBALL · 388 CF', '#0f172a', '#cbd5e1'],
+      'hs-grossmont': ['GROSSMONT FOOTHILLERS', 'GIZONI FIELD · 395 CF', '#0f172a', '#facc15'],
+      'hs-valhalla': ['VALHALLA NORSEMEN', 'EL CAJON · 382 CF', '#172554', '#fbbf24'],
+      'hs-corona': ['CORONA PANTHERS', 'LYLE WILKERSON FIELD · 380 CF', '#0f172a', '#facc15'],
+      'hs-monte-vista': ['MONTE VISTA MONARCHS', 'SPRING VALLEY · 385 CF', '#450a0a', '#fde68a'],
+      'hs-santana': ['SANTANA SULTANS', 'SANTEE · 376 CF', '#3b0764', '#f8fafc'],
+      'hs-poway': ['POWAY TITANS', 'TITAN FIELD · 380 CF', '#0f172a', '#93c5fd'],
+      'hs-tp': ['TORREY PINES FALCONS', 'FALCONS FIELD · 384 CF', '#450a0a', '#f8fafc'],
+      'hs-cchs': ['CATHEDRAL CATHOLIC DONS', 'MANCHESTER FIELD · 382 CF', '#450a0a', '#facc15'],
+      'hs-eastlake': ['EASTLAKE TITANS', 'CHULA VISTA · 385 CF', '#0f172a', '#60a5fa'],
+      'hs-rb': ['RANCHO BERNARDO BRONCOS', 'SAN DIEGO · 385 CF', '#0f172a', '#93c5fd']
+    };
+    const boardTex = isHs
+      ? (() => {
+          const [hdr, sub, bgH, acH] = hsBoardSpecs[id] || [stSpec.name.toUpperCase(), stSpec.dimsLabel, padHex, accentColor];
+          return makeHsScoreboardTexture(hdr, sub, bgH, acH, maxAniso);
+        })()
+      : makeCollegeVideoboardTexture(
+          stSpec.name.toUpperCase(),
+          stSpec.dimsLabel,
+          isPro ? 'MLB BALLPARK VIDEOBOARD' : 'NCAA D1 STADIUM VIDEOBOARD',
+          padHex,
+          accentColor,
+          maxAniso,
+          isPro ? 'MLB BALLPARK VIDEOBOARD' : 'NCAA D1 STADIUM VIDEOBOARD'
+        );
+
+    const buildVideoboardAt = (x, y, z, w, h, ry = 0, pylonMat = concreteMat, customTex = boardTex) => {
       const sb = new THREE.Group();
       sb.position.set(x, y, z);
       sb.rotation.y = ry;
@@ -4789,13 +5634,16 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
         }),
         new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.68, metalness: 0.25 })
       );
-      const face = new THREE.Mesh(new THREE.PlaneGeometry(w - 7, h - 5), new THREE.MeshBasicMaterial({ map: boardTex, fog: false }));
+      const face = new THREE.Mesh(new THREE.PlaneGeometry(w - 7, h - 5), new THREE.MeshBasicMaterial({ map: customTex, fog: false }));
       face.position.z = 4.35;
       const pL = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.4, y * 1.15, 10), pylonMat);
       pL.position.set(-w * 0.28, -y * 0.56, 1.6);
       const pR = pL.clone();
       pR.position.x = w * 0.28;
       sb.add(frame, face, pL, pR);
+      if (customTex && customTex.userData && customTex.userData.boardMeta) {
+        sb.userData.boardMeta = customTex.userData.boardMeta;
+      }
       return sb;
     };
 
@@ -4803,32 +5651,32 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
     const PARK_BOARD_CONFIG = {
       fenway: { eye: false, sbPhi: 0.02, sbW: 66, sbH: 24, sbY: 42, frameHex: '#143123' },
       petco: { eye: true, eyeW: 62, eyeH: 22, eyeHex: '#0b131e', sbPhi: -0.40, sbW: 94, sbH: 46, sbY: 64, frameHex: '#0f172a' },
-      coors: { eye: true, eyeW: 72, eyeH: 26, eyeHex: '#0f2d1d', sbPhi: -0.42, sbW: 84, sbH: 42, sbY: 62, frameHex: '#1e1b4b' },
+      coors: { eye: true, eyeW: 72, eyeH: 25, eyeHex: '#0f2d1d', sbPhi: -0.38, sbW: 86, sbH: 44, sbY: 62, frameHex: '#164e34' },
       oracle: { eye: true, eyeW: 74, eyeH: 24, eyeHex: '#0b131e', sbPhi: -0.02, sbW: 88, sbH: 38, sbY: 56, frameHex: '#0f172a' },
       yankee: { eye: true, eyeW: 88, eyeH: 30, eyeHex: '#091524', sbPhi: 0.0, sbW: 98, sbH: 42, sbY: 66, frameHex: '#0f172a' },
       sdsu: { eye: true, eyeW: 68, eyeH: 22, eyeHex: '#090f16', sbPhi: 0.34, sbW: 68, sbH: 34, sbY: 42, frameHex: '#18181b' },
       ucsb: { eye: true, eyeW: 54, eyeH: 17, eyeHex: '#0c2c1b', sbPhi: -0.44, sbW: 52, sbH: 24, sbY: 30, frameHex: '#003660' },
       'cal-poly': { eye: true, eyeW: 52, eyeH: 20, eyeHex: '#12291c', sbPhi: 0.44, sbW: 50, sbH: 24, sbY: 30, frameHex: '#14442b' },
       stanford: { eye: true, eyeW: 56, eyeH: 16, eyeHex: '#103421', sbPhi: 0.19, sbW: 48, sbH: 18, sbY: 22, frameHex: '#14442b' },
-      'sc-founders': { eye: true, eyeW: 64, eyeH: 22, eyeHex: '#0c1f16', sbPhi: 0.42, sbW: 64, sbH: 32, sbY: 42, frameHex: '#73000a' },
+      'sc-founders': { eye: true, eyeW: 64, eyeH: 22, eyeHex: '#0c1f16', sbPhi: -0.54, sbW: 64, sbH: 32, sbY: 42, frameHex: '#73000a' },
       tcu: { eye: true, eyeW: 64, eyeH: 22, eyeHex: '#102418', sbPhi: -0.44, sbW: 62, sbH: 32, sbY: 42, frameHex: '#4d1979' },
-      ucla: { eye: true, eyeW: 60, eyeH: 20, eyeHex: '#0f281d', sbPhi: -0.44, sbW: 56, sbH: 26, sbY: 34, frameHex: '#003b5c' },
+      ucla: { eye: true, eyeW: 60, eyeH: 20, eyeHex: '#0f281d', sbPhi: 0.17, sbW: 56, sbH: 26, sbY: 34, frameHex: '#003b5c' },
       'app-state': { eye: false, sbPhi: 0.56, sbW: 42, sbH: 20, sbY: 26, frameHex: '#18181b' },
       vandy: { eye: true, eyeW: 64, eyeH: 22, eyeHex: '#18181b', sbPhi: -0.48, sbW: 80, sbH: 34, sbY: 64, frameHex: '#1c1917' },
       byu: { eye: false, sbPhi: -0.36, sbW: 48, sbH: 22, sbY: 28, frameHex: '#002e5d' },
       usd: { eye: true, eyeW: 70, eyeH: 26, eyeHex: '#0f2847', sbPhi: -0.45, sbW: 44, sbH: 22, sbY: 30, frameHex: '#09182e' },
       'pk-park': { eye: true, eyeW: 72, eyeH: 26, eyeHex: '#092416', sbPhi: -0.44, sbW: 78, sbH: 34, sbY: 44, frameHex: '#0f281d' },
-      'hs-corona': { eye: true, eyeW: 46, eyeH: 18, eyeHex: '#18181b', sbPhi: -0.50, sbW: 40, sbH: 18, sbY: 22, frameHex: '#b91c1c' },
-      'hs-eastlake': { eye: true, eyeW: 44, eyeH: 16, eyeHex: '#0f294a', sbPhi: 0.42, sbW: 36, sbH: 16, sbY: 20, frameHex: '#1e3a8a' },
-      'hs-rb': { eye: true, eyeW: 44, eyeH: 16, eyeHex: '#0b2617', sbPhi: -0.38, sbW: 36, sbH: 16, sbY: 20, frameHex: '#0f294a' },
-      'hs-cchs': { eye: true, eyeW: 44, eyeH: 16, eyeHex: '#0b2617', sbPhi: -0.52, sbW: 36, sbH: 16, sbY: 20, frameHex: '#b91c1c' },
-      'hs-tp': { eye: true, eyeW: 46, eyeH: 18, eyeHex: '#166534', sbPhi: 0.42, sbW: 36, sbH: 16, sbY: 20, frameHex: '#6b1d2f' },
-      'hs-monte-vista': { eye: false, sbPhi: 0.36, sbW: 38, sbH: 17, sbY: 21, frameHex: '#7f1d1d' },
-      'hs-poway': { eye: false, sbPhi: -0.20, sbW: 42, sbH: 18, sbY: 22, frameHex: '#1e3a8a' },
-      'hs-granite': { eye: true, eyeW: 46, eyeH: 16, eyeHex: '#18181b', sbPhi: 0.34, sbW: 40, sbH: 18, sbY: 22, frameHex: '#172554' },
-      'hs-santana': { eye: false, sbPhi: -0.34, sbW: 38, sbH: 17, sbY: 21, frameHex: '#18181b' },
-      'hs-grossmont': { eye: true, eyeW: 44, eyeH: 15, eyeHex: '#1e293b', sbPhi: -0.46, sbW: 38, sbH: 16, sbY: 20, frameHex: '#1d4ed8' },
-      'hs-valhalla': { eye: false, sbPhi: 0.36, sbW: 42, sbH: 20, sbY: 23, frameHex: '#1e3a8a' }
+      'hs-corona': { eye: true, eyeW: 48, eyeH: 18, eyeHex: '#111827', sbPhi: -0.50, sbW: 40, sbH: 18, sbY: 22, frameHex: '#b91c1c' },
+      'hs-eastlake': { eye: false, sbPhi: 0.42, sbW: 36, sbH: 16, sbY: 20, frameHex: '#1e3a8a' },
+      'hs-rb': { eye: false, sbPhi: -0.38, sbW: 36, sbH: 16, sbY: 20, frameHex: '#0f294a' },
+      'hs-cchs': { eye: false, sbPhi: -0.52, sbW: 36, sbH: 16, sbY: 20, frameHex: '#b91c1c' },
+      'hs-tp': { eye: false, sbPhi: 0.42, sbW: 36, sbH: 16, sbY: 20, frameHex: '#23423a' },
+      'hs-monte-vista': { eye: false, sbPhi: 0.36, sbW: 36, sbH: 16, sbY: 20, frameHex: '#7f1d1d' },
+      'hs-poway': { eye: false, sbPhi: -0.18, sbW: 38, sbH: 17, sbY: 21, frameHex: '#1e3a8a' },
+      'hs-granite': { eye: false, sbPhi: -0.22, sbW: 32, sbH: 15, sbY: 18, frameHex: '#0f172a' },
+      'hs-santana': { eye: false, sbPhi: -0.34, sbW: 36, sbH: 16, sbY: 20, frameHex: '#18181b' },
+      'hs-grossmont': { eye: false, sbPhi: -0.44, sbW: 32, sbH: 14, sbY: 16, frameHex: '#1e3a8a' },
+      'hs-valhalla': { eye: false, sbPhi: 0.24, sbW: 36, sbH: 17, sbY: 21, frameHex: '#1e3a8a' }
     };
 
     if (id === 'wrigley') {
@@ -4851,6 +5699,9 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
       handH.rotation.z = -0.6;
       wrigBoard.add(wbBody, wbFace, clockFace, clockRim, handH);
       grp.add(wrigBoard);
+      if (boardTex && boardTex.userData && boardTex.userData.boardMeta) {
+        grp.userData.boardMeta = boardTex.userData.boardMeta;
+      }
     } else if (PARK_BOARD_CONFIG[id]) {
       const cfg = PARK_BOARD_CONFIG[id];
       if (cfg.eye) {
@@ -4858,7 +5709,36 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
       }
       const sbD = stSpec.wallDist(cfg.sbPhi) + (isHs ? 20 : 28);
       const sbMat = cfg.frameHex ? new THREE.MeshStandardMaterial({ color: cfg.frameHex, roughness: 0.48, metalness: 0.25 }) : steelMat;
-      grp.add(buildVideoboardAt(Math.sin(cfg.sbPhi) * sbD, cfg.sbY, -Math.cos(cfg.sbPhi) * sbD, cfg.sbW, cfg.sbH, -cfg.sbPhi, sbMat));
+      const mainBoard = buildVideoboardAt(Math.sin(cfg.sbPhi) * sbD, cfg.sbY, -Math.cos(cfg.sbPhi) * sbD, cfg.sbW, cfg.sbH, -cfg.sbPhi, sbMat);
+      if (id === 'coors') {
+        // Coors Field iconic Rockies jagged mountain crest crown atop LF main videoboard
+        const crestShape = new THREE.Shape();
+        crestShape.moveTo(-42, 0);
+        crestShape.lineTo(-24, 9);
+        crestShape.lineTo(-10, 4);
+        crestShape.lineTo(0, 14);
+        crestShape.lineTo(14, 5);
+        crestShape.lineTo(28, 10);
+        crestShape.lineTo(42, 0);
+        crestShape.closePath();
+        const crestMesh = new THREE.Mesh(
+          new THREE.ExtrudeGeometry(crestShape, { depth: 3.0, bevelEnabled: true, bevelThickness: 0.4, bevelSize: 0.4, bevelSegments: 2 }),
+          new THREE.MeshStandardMaterial({ color: '#6d28d9', roughness: 0.38, metalness: 0.2 })
+        );
+        crestMesh.position.set(0, cfg.sbH * 0.5 + 0.5, 0.2);
+        mainBoard.add(crestMesh);
+      } else if (id === 'sc-founders') {
+        // South Carolina Founders Park iconic garnet crown + clock crest atop LF videoboard
+        const scClock = new THREE.Mesh(new THREE.CircleGeometry(5.4, 20), new THREE.MeshBasicMaterial({ color: '#fef9c3', fog: false }));
+        scClock.position.set(0, cfg.sbH * 0.5 + 5.8, 2.2);
+        const scClockRim = new THREE.Mesh(new THREE.TorusGeometry(5.6, 0.85, 8, 20), new THREE.MeshStandardMaterial({ color: '#73000a', roughness: 0.4 }));
+        scClockRim.position.set(0, cfg.sbH * 0.5 + 5.8, 2.2);
+        mainBoard.add(scClock, scClockRim);
+      }
+      grp.add(mainBoard);
+      if (mainBoard.userData && mainBoard.userData.boardMeta) {
+        grp.userData.boardMeta = mainBoard.userData.boardMeta;
+      }
     }
 
     const trunkMat = new THREE.MeshStandardMaterial({ color: '#4b3626', roughness: 0.92 });
@@ -4936,36 +5816,95 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
       return bGrp;
     };
 
+    const buildParkedCarsGroup = (carPositions, yaw = 0) => {
+      const cGrp = new THREE.Group();
+      const bodyColors = ['#f8fafc', '#1e293b', '#94a3b8', '#b91c1c', '#1d4ed8', '#334155', '#e2e8f0'];
+      const wheelMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.85 });
+      const cabinMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.35, metalness: 0.3 });
+      carPositions.forEach(([cx, cz], ci) => {
+        const car = new THREE.Group();
+        car.position.set(cx, 0, cz);
+        car.rotation.y = yaw + (ci % 2 === 0 ? 0.04 : -0.04);
+        const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColors[ci % bodyColors.length], roughness: 0.38, metalness: 0.35 });
+        const body = new THREE.Mesh(new THREE.BoxGeometry(6.2, 2.5, 13.5), bodyMat);
+        body.position.y = 2.0;
+        const cabin = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2.0, 7.2), cabinMat);
+        cabin.position.set(0, 4.1, -0.4);
+        [[-2.8, -4.2], [2.8, -4.2], [-2.8, 4.2], [2.8, 4.2]].forEach(([wx, wz]) => {
+          const w = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.9, 10), wheelMat);
+          w.rotation.z = Math.PI / 2;
+          w.position.set(wx, 1.1, wz);
+          car.add(w);
+        });
+        car.add(body, cabin);
+        cGrp.add(car);
+      });
+      return cGrp;
+    };
+
     // 8. Signature Stadium Landmarks, Turf Stencils, Surrounding Buildings & Real Topographic Backdrops
     if (id === 'fenway') {
+      // Iconic Fenway Kenmore Square glowing white-and-striped CITGO triangle sign
       const citgoGrp = new THREE.Group();
       citgoGrp.position.set(-255, 76, -365);
       citgoGrp.rotation.y = 0.56;
+      const citC = document.createElement('canvas');
+      citC.width = 256;
+      citC.height = 256;
+      const cctx = citC.getContext('2d');
+      cctx.fillStyle = '#f8fafc';
+      cctx.fillRect(0, 0, 256, 256);
+      cctx.fillStyle = '#1e3a8a';
+      cctx.fillRect(0, 20, 256, 28);
+      cctx.fillStyle = '#dc2626';
+      cctx.fillRect(0, 56, 256, 22);
+      cctx.fillStyle = '#dc2626';
+      cctx.beginPath();
+      cctx.moveTo(128, 72);
+      cctx.lineTo(204, 198);
+      cctx.lineTo(52, 198);
+      cctx.closePath();
+      cctx.fill();
+      cctx.fillStyle = '#0f172a';
+      cctx.font = '900 40px sans-serif';
+      cctx.textAlign = 'center';
+      cctx.fillText('CITGO', 128, 240);
+      const citTex = new THREE.CanvasTexture(citC);
+      citTex.colorSpace = THREE.SRGBColorSpace;
       const signTruss = new THREE.Mesh(
-        new THREE.ExtrudeGeometry(makeRoundedRectShape(46, 38, 2.5), { depth: 2.0, bevelEnabled: true, bevelThickness: 0.4, bevelSize: 0.4, bevelSegments: 2 }),
+        new THREE.ExtrudeGeometry(makeRoundedRectShape(48, 44, 2.5), { depth: 2.0, bevelEnabled: true, bevelThickness: 0.4, bevelSize: 0.4, bevelSegments: 2 }),
         new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.55 })
       );
-      const signBack = new THREE.Mesh(
-        new THREE.ExtrudeGeometry(makeRoundedRectShape(40, 32, 2.0), { depth: 0.8, bevelEnabled: false }),
-        new THREE.MeshBasicMaterial({ color: '#f8fafc', fog: false })
-      );
-      signBack.position.z = 2.4;
-      const redTri = new THREE.Mesh(new THREE.CircleGeometry(13, 3), new THREE.MeshBasicMaterial({ color: '#dc2626', fog: false }));
-      redTri.position.set(0, 2, 3.4);
-      redTri.rotation.z = Math.PI / 6;
-      citgoGrp.add(signTruss, signBack, redTri);
+      const signFace = new THREE.Mesh(new THREE.PlaneGeometry(42, 38), new THREE.MeshBasicMaterial({ map: citTex, fog: false }));
+      signFace.position.z = 2.6;
+      citgoGrp.add(signTruss, signFace);
       grp.add(citgoGrp);
+      grp.add(buildSupportColumns(stSpec.wallDist, 2.8, 0, 37.5, -0.76, -0.28, 7, 0.9, steelMat));
+      const fenBrick = new THREE.MeshStandardMaterial({ color: '#7c2d12', roughness: 0.82 });
+      addBuilding(-245, -275, 84, 34, 34, fenBrick, '#143123', 0.68);
     } else if (id === 'petco') {
       const wmsb = new THREE.Group();
       wmsb.position.set(-244, 0, -252);
       wmsb.rotation.y = 0.78;
+      const wmsbMat = new THREE.MeshStandardMaterial({
+        map: makeMasonryTexture('#8f3424', '#cbbcb0', false, maxAniso),
+        roughness: 0.78,
+        side: THREE.DoubleSide
+      });
       const bldgMesh = new THREE.Mesh(
         new THREE.ExtrudeGeometry(makeRoundedRectShape(84, 52, 2.2), { depth: 46, bevelEnabled: true, bevelThickness: 0.8, bevelSize: 0.8, bevelSegments: 2 }),
-        exteriorMat
+        wmsbMat
       );
       bldgMesh.position.set(0, 26, -23);
       const roofCap = new THREE.Mesh(new THREE.BoxGeometry(88, 3.2, 50), concreteMat);
       roofCap.position.y = 53;
+      const awningMat = new THREE.MeshStandardMaterial({ color: '#14532d', roughness: 0.45, metalness: 0.3 });
+      for (let ax = -26; ax <= 26; ax += 26) {
+        const awning = new THREE.Mesh(new THREE.BoxGeometry(20, 1.2, 7.5), awningMat);
+        awning.position.set(ax, 10.5, 25.5);
+        awning.rotation.x = 0.25;
+        wmsb.add(awning);
+      }
       for (let wy = 14; wy <= 42; wy += 12) {
         for (let wx = -28; wx <= 28; wx += 14) {
           const w = new THREE.Mesh(new THREE.BoxGeometry(6.5, 7.5, 0.7), glassMat);
@@ -4991,43 +5930,88 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
         grp.add(p);
       });
     } else if (id === 'coors') {
+      // Dramatic Snow-Capped Colorado Front Range Rocky Mountains
       grp.add(
         buildMountainRange({
-          minDist: 500,
-          depth: 320,
+          minDist: 685,
+          depth: 330,
           maxHeight: 225,
-          phiSpan: 1.24,
+          phiSpan: 1.30,
           seed: 2.4,
+          sharpFold: true,
           lowHex: '#1f2d27',
           midHex: '#475569',
-          peakHex: '#94a3b8',
-          snowThreshold: 0.56
+          peakHex: '#cbd5e1',
+          snowThreshold: 0.50
         })
       );
-      // Sculpted Coors CF Waterfall Rockpile Cascade (multi-boulder red-sandstone outcrops + cascading waterfall tiers + foam pool)
-      const rockMat = new THREE.MeshStandardMaterial({ color: '#78350f', roughness: 0.9 });
+      // Coors Field Blake Street red-brick lofts behind LF + CR home-plate stencil + Clock Tower
+      const crTex = makeTurfStencilTexture('CR', '#6d28d9', '#f8fafc', 'block', maxAniso);
+      addTurfDecal(crTex, 0, 15, 16, 8, 0);
+      addBuilding(-245, -280, 96, 36, 46, exteriorMat, '#164e34', 0.62);
+      const clockTower = new THREE.Group();
+      clockTower.position.set(-118, 0, 126);
+      clockTower.rotation.y = 0.68;
+      const ctBase = new THREE.Mesh(
+        new THREE.ExtrudeGeometry(makeRoundedRectShape(24, 72, 1.4), { depth: 24, bevelEnabled: true, bevelThickness: 0.45, bevelSize: 0.45, bevelSegments: 2 }),
+        exteriorMat
+      );
+      ctBase.position.set(0, 36, -12);
+      const ctCornice = new THREE.Mesh(new THREE.BoxGeometry(27, 2.4, 27), concreteMat);
+      ctCornice.position.y = 73;
+      const ctFace = new THREE.Mesh(new THREE.CircleGeometry(5.6, 24), new THREE.MeshBasicMaterial({ color: '#fef9c3', fog: false }));
+      ctFace.position.set(0, 58, 12.6);
+      const ctRim = new THREE.Mesh(new THREE.TorusGeometry(5.8, 0.75, 8, 24), new THREE.MeshStandardMaterial({ color: '#164e34', roughness: 0.35 }));
+      ctRim.position.set(0, 58, 12.6);
+      const ctSpire = new THREE.Mesh(
+        new THREE.ConeGeometry(16, 22, 4),
+        new THREE.MeshStandardMaterial({ color: '#14532d', roughness: 0.42, metalness: 0.3 })
+      );
+      ctSpire.rotation.y = Math.PI / 4;
+      ctSpire.position.y = 85;
+      clockTower.add(ctBase, ctCornice, ctFace, ctRim, ctSpire);
+      grp.add(clockTower);
+
+      // Sculpted Dark Colorado Sandstone Ledges + Triple Cascade Waterfall + Pine Grove (NO bright orange icosahedrons!)
+      const rockMatDark = new THREE.MeshStandardMaterial({ color: '#543326', roughness: 0.94 });
+      const rockMatLight = new THREE.MeshStandardMaterial({ color: '#3f261c', roughness: 0.92 });
       const waterMat = new THREE.MeshPhysicalMaterial({ color: '#38bdf8', roughness: 0.14, metalness: 0.2, clearcoat: 0.85, transparent: true, opacity: 0.86 });
-      const foamMat = new THREE.MeshBasicMaterial({ color: '#e0f2fe', transparent: true, opacity: 0.78 });
+      const foamMat = new THREE.MeshBasicMaterial({ color: '#e0f2fe', transparent: true, opacity: 0.82 });
       const rockGrp = new THREE.Group();
-      rockGrp.position.set(0, 0, -(cfDist + 22));
-      [[-18, 9, 2, 11], [18, 9, 2, 11], [-8, 14, -2, 12], [8, 14, -2, 12], [0, 17, -4, 13], [-24, 5, 4, 8], [24, 5, 4, 8]].forEach(([rx, ry, rz, rad]) => {
-        const boulder = new THREE.Mesh(new THREE.IcosahedronGeometry(rad, 1), rockMat);
-        boulder.scale.set(1.25, 0.85, 0.9);
-        boulder.position.set(rx, ry, rz);
-        boulder.rotation.set(rx * 0.1, ry * 0.2, rz * 0.15);
-        rockGrp.add(boulder);
+      rockGrp.position.set(0, 0, -(cfDist + 24));
+      [
+        [-28, 6, 4, 14, true], [28, 6, 4, 14, false],
+        [-19, 12, 0, 15, false], [19, 12, 0, 15, true],
+        [-10, 17, -4, 14, true], [10, 17, -4, 14, false],
+        [0, 20, -6, 16, true], [-34, 3.5, 6, 10, false], [34, 3.5, 6, 10, true]
+      ].forEach(([rx, ry, rz, rad, isDark]) => {
+        const ledge = new THREE.Mesh(new THREE.DodecahedronGeometry(rad, 1), isDark ? rockMatDark : rockMatLight);
+        ledge.scale.set(1.75, 0.56, 1.15);
+        ledge.position.set(rx, ry, rz);
+        ledge.rotation.set(0.08, rx * 0.08, 0.05);
+        rockGrp.add(ledge);
       });
-      const cascade = new THREE.Mesh(new THREE.CylinderGeometry(8, 14, 21, 14, 1, false, -0.5, 1.0), waterMat);
-      cascade.position.set(0, 10.5, 3);
-      const splashPool = new THREE.Mesh(new THREE.CircleGeometry(22, 24), waterMat);
+      [-9, 0, 9].forEach((cx, ci) => {
+        const ch = new THREE.Mesh(new THREE.CylinderGeometry(ci === 1 ? 6.5 : 4.2, ci === 1 ? 10.5 : 7.0, ci === 1 ? 24 : 18, 12, 1, false, -0.5, 1.0), waterMat);
+        ch.position.set(cx, ci === 1 ? 12 : 9, 4 + (ci === 1 ? 0 : 1));
+        const plume = new THREE.Mesh(new THREE.ConeGeometry(ci === 1 ? 2.6 : 1.9, ci === 1 ? 15 : 11, 10), foamMat);
+        plume.position.set(cx, ci === 1 ? 8 : 6, 12);
+        rockGrp.add(ch, plume);
+      });
+      const splashPool = new THREE.Mesh(new THREE.CircleGeometry(28, 28), waterMat);
       splashPool.rotation.x = -Math.PI / 2;
-      splashPool.position.set(0, 0.35, 8);
-      const splashFoam = new THREE.Mesh(new THREE.RingGeometry(8, 15, 22), foamMat);
+      splashPool.position.set(0, 0.35, 11);
+      const splashFoam = new THREE.Mesh(new THREE.RingGeometry(11, 21, 24), foamMat);
       splashFoam.rotation.x = -Math.PI / 2;
-      splashFoam.position.set(0, 0.45, 7);
-      rockGrp.add(cascade, splashPool, splashFoam);
+      splashFoam.position.set(0, 0.45, 10);
+      rockGrp.add(splashPool, splashFoam);
       grp.add(rockGrp);
-      grp.add(buildNaturalPineOrOakGrove([[-75, -(cfDist + 20)], [-44, -(cfDist + 24)], [44, -(cfDist + 24)], [75, -(cfDist + 20)], [-235, -420], [235, -420]], trunkMat, leafMat, true));
+      const coorsPines = [];
+      for (let pi = 0; pi < 9; pi++) {
+        coorsPines.push([-125 + pi * 11, -(cfDist + 20 + (pi % 3) * 8)]);
+        coorsPines.push([38 + pi * 11, -(cfDist + 20 + ((pi + 1) % 3) * 8)]);
+      }
+      grp.add(buildNaturalPineOrOakGrove(coorsPines, trunkMat, leafMat, true));
     } else if (id === 'oracle') {
       const bayWater = new THREE.Mesh(
         new THREE.PlaneGeometry(720, 620),
@@ -5036,6 +6020,7 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
       bayWater.rotation.x = -Math.PI / 2;
       bayWater.position.set(425, 0.25, -265);
       grp.add(bayWater);
+      grp.add(buildSupportColumns(stSpec.wallDist, 8, 24, 38, 0.35, 0.77, 10, 1.4, exteriorMat));
       [[275, -210], [325, -175], [355, -255]].forEach(([bx, bz], i) => {
         const boat = new THREE.Group();
         boat.position.set(bx, 0.5, bz);
@@ -5051,7 +6036,13 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
           new THREE.Vector3(0, 2, 0), new THREE.Vector3(0, 17, 0), new THREE.Vector3(0, 3, 9)
         ]), new THREE.MeshStandardMaterial({ color: '#e2e8f0', side: THREE.DoubleSide }));
         sail.geometry.computeVertexNormals();
-        boat.add(hull, mast, sail);
+        const wake = new THREE.Mesh(
+          new THREE.RingGeometry(4.2, 6.2, 16),
+          new THREE.MeshBasicMaterial({ color: '#e0f2fe', transparent: true, opacity: 0.45, side: THREE.DoubleSide })
+        );
+        wake.rotation.x = -Math.PI / 2;
+        wake.position.set(0, 0.1, -6.5);
+        boat.add(hull, mast, sail, wake);
         grp.add(boat);
       });
       const brTower = new THREE.Group();
@@ -5065,16 +6056,23 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
       const bCross2 = bCross1.clone();
       bCross2.position.y = 115;
       brTower.add(bLeg1, bLeg2, bCross1, bCross2);
+      // Bay Bridge suspension cables
+      [[-14, -95], [-14, 95], [14, -95], [14, 95]].forEach(([lx, lz]) => {
+        const cabCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(lx, 135, 0), new THREE.Vector3(lx, 75, lz * 0.55), new THREE.Vector3(lx, 36, lz)]);
+        brTower.add(new THREE.Mesh(new THREE.TubeGeometry(cabCurve, 10, 0.65, 6, false), steelMat));
+      });
       grp.add(brTower);
       const cokeBottle = new THREE.Mesh(
         new THREE.LatheGeometry([new THREE.Vector2(3, 0), new THREE.Vector2(4.2, 18), new THREE.Vector2(2.2, 32), new THREE.Vector2(1.4, 42), new THREE.Vector2(0, 42.5)], 16),
         new THREE.MeshStandardMaterial({ color: '#b91c1c', roughness: 0.35 })
       );
       cokeBottle.position.set(-195, 28, -320);
+      const cokeCap = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 2.2, 14), new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.35 }));
+      cokeCap.position.set(-195, 71, -320);
       const gloveMonument = makeSculptedGloveMesh(new THREE.MeshStandardMaterial({ color: '#7c2d12', roughness: 0.55 }), concreteMat, 22, false);
       gloveMonument.position.set(-158, 42, -335);
       gloveMonument.rotation.y = 0.45;
-      grp.add(cokeBottle, gloveMonument);
+      grp.add(cokeBottle, cokeCap, gloveMonument);
     } else if (id === 'wrigley') {
       grp.add(buildTopCopingTube(stSpec.wallDist, (phi) => stSpec.wallHeight(phi) + 1.1, -0.785, 0.785, 72, 0.28, railMat));
       const ivyLeaf = new THREE.IcosahedronGeometry(2.1, 1);
@@ -5092,6 +6090,13 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
       ivyInst.instanceMatrix.needsUpdate = true;
       ivyInst.computeBoundingSphere();
       grp.add(ivyInst);
+      // Iconic LF WINTRUST & RF Red Budweiser Video Boards flanking Waveland/Sheffield rooftops
+      const lfWrigTex = makeCollegeVideoboardTexture('WRIGLEY FIELD · LF', 'CHICAGO CUBS · WINTRUST', 'FRIENDLY CONFINES', '#0f294a', '#e2e8f0', maxAniso, '1060 W ADDISON ST');
+      const rfWrigTex = makeCollegeVideoboardTexture('BUDWEISER SIGN · RF', 'CHICAGO CUBS · SHEFFIELD', 'FRIENDLY CONFINES', '#991b1b', '#f8fafc', maxAniso, 'WAVERLY / SHEFFIELD');
+      const lfD = stSpec.wallDist(-0.56) + 34;
+      const rfD = stSpec.wallDist(0.56) + 34;
+      grp.add(buildVideoboardAt(Math.sin(-0.56) * lfD, 50, -Math.cos(-0.56) * lfD, 74, 34, 0.56, steelMat, lfWrigTex));
+      grp.add(buildVideoboardAt(Math.sin(0.56) * rfD, 48, -Math.cos(0.56) * rfD, 62, 28, -0.56, steelMat, rfWrigTex));
       [-0.64, -0.44, 0.44, 0.64].forEach((phi) => {
         const bd = stSpec.wallDist(phi) + 86;
         const brown = new THREE.Group();
@@ -5124,6 +6129,8 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
       );
       frieze.position.y = 62;
       grp.add(frieze);
+      const friezeRibsMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.4 });
+      grp.add(buildSupportColumns(stSpec.wallDist, 72.5, 58, 69, -0.80, 0.80, 22, 0.9, friezeRibsMat));
       const monGrp = new THREE.Group();
       monGrp.position.set(0, 0, -(cfDist + 24));
       const terrace = new THREE.Mesh(new THREE.CylinderGeometry(42, 46, 12, 24, 1, false, -0.7, 1.4), concreteMat);
@@ -5152,74 +6159,79 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
       }
       grp.add(viaductGrp);
     } else if (id === 'sdsu') {
-      // SDSU Tony Gwynn Stadium: Red "TG" foul decals + RF Wall of Fame Mural (#37 Strasburg, #19 Gwynn, #21 Travis Lee) above enclosed RF bullpen + Zura Hall LF tower + Mission dorms + Cowles Mtn!
+      // SDSU Tony Gwynn Stadium: Red "TG" foul decals + RF Wall of Fame Mural (#37 Strasburg, #19 Gwynn, #21 Travis Lee) above enclosed RF bullpen + Zura Hall LF tower + Mission dorms + distant Cowles Mtn!
       const tgTex = makeTurfStencilTexture('TG', '#a6192e', '#f8fafc', 'block', maxAniso);
       addTurfDecal(tgTex, -24, -10, 14, 7, 0.65);
       addTurfDecal(tgTex, 24, -10, 14, 7, -0.65);
 
-      // Enclosed RF Bullpen directly behind RF wall (phi 0.38..0.72)
+      // Enclosed RF Bullpen directly behind RF wall (phi 0.42..0.72) with double mounds & crimson trim
       const rfBpPhi = 0.56;
-      const rfBpDist = stSpec.wallDist(rfBpPhi) + 18;
+      const rfBpDist = stSpec.wallDist(rfBpPhi) + 15;
       const rfBpGrp = new THREE.Group();
       rfBpGrp.position.set(Math.sin(rfBpPhi) * rfBpDist, 0, -Math.cos(rfBpPhi) * rfBpDist);
       rfBpGrp.rotation.y = -rfBpPhi;
-      const rfBpPad = new THREE.Mesh(new THREE.PlaneGeometry(78, 22), new THREE.MeshStandardMaterial({ color: '#14532d', roughness: 0.88 }));
+      const rfBpPad = new THREE.Mesh(new THREE.PlaneGeometry(80, 22), new THREE.MeshStandardMaterial({ color: '#14532d', roughness: 0.88 }));
       rfBpPad.rotation.x = -Math.PI / 2;
-      rfBpPad.position.y = 0.08;
+      rfBpPad.position.y = 0.14;
       rfBpGrp.add(rfBpPad);
       [-18, 18].forEach((mx) => {
         const bpM = new THREE.Mesh(new THREE.LatheGeometry(moundPts, 16), dirtMat);
-        bpM.scale.set(0.62, 0.7, 0.62);
-        bpM.position.set(mx, 0.08, 0);
-        const bpP = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.45), baseMat);
+        bpM.scale.set(0.68, 0.78, 0.68);
+        bpM.position.set(mx, 0.14, 0);
+        const bpP = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.48), baseMat);
         bpP.rotation.x = -Math.PI / 2;
-        bpP.position.set(mx, 0.68, 0);
-        rfBpGrp.add(bpM, bpP);
+        bpP.position.set(mx, 0.82, 0);
+        const bpH = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.08, 5), baseMat);
+        bpH.position.set(mx < 0 ? mx - 18 : mx + 18, 0.18, 0);
+        rfBpGrp.add(bpM, bpP, bpH);
       });
-      const bpBackFence = new THREE.Mesh(new THREE.BoxGeometry(80, 6.5, 1.2), new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.72 }));
-      bpBackFence.position.set(0, 3.25, -12);
-      rfBpGrp.add(bpBackFence);
+      const bpBackFence = new THREE.Mesh(new THREE.BoxGeometry(82, 7.5, 1.2), new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.72 }));
+      bpBackFence.position.set(0, 3.75, -11.5);
+      const bpTopRail = new THREE.Mesh(new THREE.BoxGeometry(82, 0.7, 1.5), new THREE.MeshStandardMaterial({ color: '#a6192e', roughness: 0.5 }));
+      bpTopRail.position.set(0, 7.6, -11.5);
+      rfBpGrp.add(bpBackFence, bpTopRail);
       grp.add(rfBpGrp);
 
-      // Iconic Aztec RF Wall of Fame Mural above RF bullpen wall (Strasburg #37, Gwynn #19, Travis Lee #21)
-      const wofPhi = 0.54;
-      const wofDist = stSpec.wallDist(wofPhi) + 32;
+      // Iconic Aztec RF Wall of Fame Mural rising cleanly above RF bullpen wall (Strasburg #37, Gwynn #19, Travis Lee #21)
+      const wofPhi = 0.52;
+      const wofDist = stSpec.wallDist(wofPhi) + 25;
       const wofGrp = new THREE.Group();
-      wofGrp.position.set(Math.sin(wofPhi) * wofDist, 18, -Math.cos(wofPhi) * wofDist);
-      wofGrp.rotation.y = -wofPhi;
+      wofGrp.position.set(Math.sin(wofPhi) * wofDist, 17.5, -Math.cos(wofPhi) * wofDist);
+      wofGrp.lookAt(0, 12, 0);
       const wofFrame = new THREE.Mesh(
-        new THREE.ExtrudeGeometry(makeRoundedRectShape(84, 24, 1.4), { depth: 2.2, bevelEnabled: true, bevelThickness: 0.4, bevelSize: 0.4, bevelSegments: 2 }),
+        new THREE.ExtrudeGeometry(makeRoundedRectShape(88, 25, 1.4), { depth: 2.2, bevelEnabled: true, bevelThickness: 0.4, bevelSize: 0.4, bevelSegments: 2 }),
         new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.6 })
       );
       const wofTex = makeSdsuWallOfFameTexture(maxAniso);
-      const wofFace = new THREE.Mesh(new THREE.PlaneGeometry(80, 20.5), new THREE.MeshBasicMaterial({ map: wofTex, fog: false }));
-      wofFace.position.z = 2.65;
+      const wofFace = new THREE.Mesh(new THREE.PlaneGeometry(84, 21.5), new THREE.MeshBasicMaterial({ map: wofTex, fog: false }));
+      wofFace.position.z = 2.68;
       [-28, 0, 28].forEach((px) => {
-        const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.1, 18, 10), steelMat);
+        const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.15, 18, 10), steelMat);
         pil.position.set(px, -9, 1.1);
         wofGrp.add(pil);
       });
       wofGrp.add(wofFrame, wofFace);
       grp.add(wofGrp);
 
-      // LF Balfour Beatty bullpen deck + tall white Zura Hall tower & Spanish Mission dorms behind deep LF
+      // Zura Hall tower behind LF + Spanish Mission dorms behind LF + Peterson/ARC cream gym facade behind RF
       const whiteStucco = new THREE.MeshStandardMaterial({ color: '#f1ede4', roughness: 0.78 });
       const stuccoMat = new THREE.MeshStandardMaterial({ color: '#efe5cc', roughness: 0.82 });
       addBuilding(-265, -455, 84, 52, 74, whiteStucco, '#475569', 0.45);
       addBuilding(-250, -320, 114, 42, 34, stuccoMat, '#a8442a', 0.56);
       addBuilding(-285, -215, 92, 38, 28, stuccoMat, '#a8442a', 0.72);
-      grp.add(buildMountainRange({ minDist: 515, depth: 260, maxHeight: 118, phiSpan: 1.2, seed: 2.8, lowHex: '#1f2e22', midHex: '#4b4b38', peakHex: '#6c6855' }));
+      addBuilding(295, -240, 88, 36, 26, whiteStucco, '#9a3412', -0.72);
+      grp.add(buildMountainRange({ minDist: 760, depth: 260, maxHeight: 88, phiSpan: 1.18, seed: 2.8, sharpFold: false, lowHex: '#253526', midHex: '#52523d', peakHex: '#737059' }));
       [[-245, -365, 36, 2.8, -1.2], [-140, -(cfDist + 16), 38, -2.1, 1.4], [-35, -(cfDist + 22), 34, 1.4, -0.9], [140, -(cfDist + 18), 36, 2.2, 1.0], [235, -365, 40, -2.8, -1.0]].forEach(([px, pz, ph, cx, cz]) => {
         const p = buildCaliforniaPalmTree(ph, cx, cz);
         p.position.set(px, 0, pz);
         grp.add(p);
       });
     } else if (id === 'ucsb') {
-      // UCSB Caesar Uyesaka: Cursive white "Gauchos" foul decals, dense coastal eucalyptus windbreak, broad Santa Ynez mountain ridge — zero horizon boxes!
+      // UCSB Caesar Uyesaka: Cursive white "Gauchos" foul decals, dense coastal eucalyptus windbreak, broad distant Santa Ynez mountain ridge
       const gTex = makeTurfStencilTexture('Gauchos', '#f8fafc', '#003660', 'script', maxAniso);
       addTurfDecal(gTex, -28, -14, 18, 9, 0.72);
       addTurfDecal(gTex, 28, -14, 18, 9, -0.72);
-      grp.add(buildMountainRange({ minDist: 490, depth: 270, maxHeight: 184, phiSpan: 1.22, seed: 5.2, lowHex: '#253324', midHex: '#59503d', peakHex: '#8d7b66' }));
+      grp.add(buildMountainRange({ minDist: 720, depth: 260, maxHeight: 145, phiSpan: 1.22, seed: 5.2, sharpFold: false, lowHex: '#253324', midHex: '#59503d', peakHex: '#8d7b66' }));
       grp.add(buildNaturalPineOrOakGrove([[-215, -365], [-145, -415], [-70, -432], [0, -440], [70, -432], [145, -415], [220, -365]], trunkMat, leafMat, false));
       [[-235, -340, 34, 2.5, -1], [235, -340, 36, -2.6, 1]].forEach(([px, pz, ph, cx, cz]) => {
         const p = buildCaliforniaPalmTree(ph, cx, cz);
@@ -5227,7 +6239,7 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
         grp.add(p);
       });
     } else if (id === 'cal-poly') {
-      // Cal Poly Pomona Scolinos Field: Gold "BRONCOS" stencil, 3B cypress row, RF track + green containers, ZERO boxy buildings blocking the rolling green Pomona hills!
+      // Cal Poly Pomona Scolinos Field: Gold "BRONCOS" stencil, 3B cypress row, RF track + green containers, RF asphalt parking lot + cars + tan campus buildings + rolling Pomona hills!
       const cppTex = makeTurfStencilTexture('BRONCOS', '#eab308', '#14442b', 'block', maxAniso);
       addTurfDecal(cppTex, 0, 14, 18, 9, 0);
       const trackMat = new THREE.MeshStandardMaterial({ color: '#991b1b', roughness: 0.85 });
@@ -5235,8 +6247,21 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
       rfTrack.rotation.x = -Math.PI / 2;
       rfTrack.position.set(270, 0.08, -280);
       grp.add(rfTrack);
+      // Real asphalt parking lot & cars behind RF fence
+      const lotMat = new THREE.MeshStandardMaterial({ map: makeParkingLotTexture(maxAniso), roughness: 0.88 });
+      const rfLot = new THREE.Mesh(new THREE.PlaneGeometry(170, 120), lotMat);
+      rfLot.rotation.x = -Math.PI / 2;
+      rfLot.rotation.z = -0.35;
+      rfLot.position.set(215, 0.06, -(cfDist + 6));
+      grp.add(rfLot);
+      grp.add(buildParkedCarsGroup([
+        [155, -(cfDist + 24)], [174, -(cfDist + 18)], [193, -(cfDist + 12)], [212, -(cfDist + 6)], [231, -(cfDist - 1)],
+        [178, -(cfDist - 26)], [198, -(cfDist - 32)], [218, -(cfDist - 38)], [238, -(cfDist - 44)], [258, -(cfDist - 50)]
+      ], -0.35));
       addBuilding(148, -108, 16, 30, 9.5, new THREE.MeshStandardMaterial({ color: '#14442b', roughness: 0.62 }), null, -0.78);
-      grp.add(buildMountainRange({ minDist: 500, depth: 265, maxHeight: 126, phiSpan: 1.22, seed: 6.1, lowHex: '#253523', midHex: '#3f5a34', peakHex: '#637652' }));
+      const campusTan = new THREE.MeshStandardMaterial({ color: '#d6cbb5', roughness: 0.8 });
+      addBuilding(-245, -395, 92, 40, 26, campusTan, '#475569', 0.42);
+      grp.add(buildMountainRange({ minDist: 720, depth: 260, maxHeight: 112, phiSpan: 1.22, seed: 6.1, sharpFold: false, lowHex: '#253523', midHex: '#3f5a34', peakHex: '#637652' }));
       grp.add(buildNaturalPineOrOakGrove([[-210, -140], [-195, -200], [-180, -260], [-170, -320], [0, -435], [185, -390], [240, -330]], trunkMat, leafMat, true));
     } else if (id === 'pk-park') {
       // Oregon PK Park: Giant yellow "O" in CF turf, yellow "DUCKS" behind plate, dark green RF cage canopy + Willamette pines!
@@ -5245,7 +6270,7 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
       const ducksTex = makeTurfStencilTexture('DUCKS', '#fee123', '#154733', 'block', maxAniso);
       addTurfDecal(ducksTex, 0, 14, 18, 8, 0);
       addBuilding(110, -45, 22, 68, 18, new THREE.MeshStandardMaterial({ color: '#154733', roughness: 0.5 }), '#0f281d', -0.78);
-      grp.add(buildMountainRange({ minDist: 525, depth: 265, maxHeight: 124, phiSpan: 1.18, seed: 4.1, lowHex: '#0d261a', midHex: '#18442e', peakHex: '#335c47' }));
+      grp.add(buildMountainRange({ minDist: 740, depth: 250, maxHeight: 96, phiSpan: 1.18, seed: 4.1, sharpFold: false, lowHex: '#0d261a', midHex: '#18442e', peakHex: '#335c47' }));
       grp.add(buildNaturalPineOrOakGrove([[-270, -370], [-200, -435], [-115, -475], [85, -475], [205, -430], [315, -365]], trunkMat, leafMat, true));
     } else if (id === 'sc-founders') {
       // South Carolina Founders Park: Garnet/white "SC" behind plate, thick Carolina trees + distant Columbia skyline far back on horizon
@@ -5257,9 +6282,12 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
       });
       grp.add(buildNaturalPineOrOakGrove([[-230, -355], [-150, -430], [-65, -445], [0, -455], [65, -445], [155, -425], [235, -350]], trunkMat, leafMat, false));
     } else if (id === 'stanford') {
-      // Stanford Klein Field at Sunken Diamond: White "9" behind plate, Sculpted Tapered Hoover Tower spire + eucalyptus/oak grove + Coast Range hills
+      // Stanford Klein Field at Sunken Diamond: White "9" behind plate, twin LCF/CF scoreboards, Hoover Tower spire + eucalyptus/oak grove + Coast Range hills
       const nineTex = makeTurfStencilTexture('9', '#f8fafc', '#8c1515', 'block', maxAniso);
       addTurfDecal(nineTex, 0, 15, 11, 10, 0);
+      const auxBoardTex = makeCollegeVideoboardTexture('STANFORD CARDINAL', 'SUNKEN DIAMOND · 335-400-335', 'PAC / ACC BASEBALL', '#8c1515', '#ffffff', maxAniso, 'KLEIN FIELD');
+      const sbD2 = stSpec.wallDist(-0.22) + 26;
+      grp.add(buildVideoboardAt(Math.sin(-0.22) * sbD2, 20, -Math.cos(-0.22) * sbD2, 36, 15, 0.22, steelMat, auxBoardTex));
       const hoover = new THREE.Group();
       hoover.position.set(-185, 0, -(cfDist + 210));
       const limestoneMat = new THREE.MeshStandardMaterial({ color: '#e5dcc5', roughness: 0.65 });
@@ -5282,21 +6310,20 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
       hFinial.position.set(0, 134, 0);
       hoover.add(hBase, hShaft, hBelfry, hDome, hFinial);
       grp.add(hoover);
-      grp.add(buildMountainRange({ minDist: 540, depth: 250, maxHeight: 112, phiSpan: 1.15, seed: 3.3, lowHex: '#1f2d21', midHex: '#435334', peakHex: '#6c6a4a' }));
+      grp.add(buildMountainRange({ minDist: 740, depth: 250, maxHeight: 86, phiSpan: 1.15, seed: 3.3, sharpFold: false, lowHex: '#1f2d21', midHex: '#435334', peakHex: '#6c6a4a' }));
       grp.add(buildNaturalPineOrOakGrove([[-230, -365], [-160, -430], [-75, -445], [75, -445], [165, -425], [235, -360]], trunkMat, leafMat, false));
     } else if (id === 'usd') {
-      // USD Fowler Park: Powder-blue "SD" behind plate, 4-story Cream Spanish Mission Dorm w/ terracotta roof behind RF/RCF, coastal San Diego hills!
+      // USD Fowler Park: Powder-blue "SD" behind plate, 4-story Cream Spanish Mission Dorm w/ terracotta roof behind RF/RCF, distant San Diego hills!
       const sdTex = makeTurfStencilTexture('SD', '#75b2dd', '#0f2847', 'block', maxAniso);
       addTurfDecal(sdTex, 0, 14, 15, 9, 0);
       const missionDorm = new THREE.MeshStandardMaterial({ color: '#f3e7c8', roughness: 0.78 });
       const dormGrp = addBuilding(168, -(cfDist + 32), 152, 46, 54, missionDorm, '#9a3f28', -0.34);
-      // Iconic arched gallery balconies along Mission Dorm facade
       for (let bx = -54; bx <= 54; bx += 27) {
         const archCol = new THREE.Mesh(new THREE.BoxGeometry(3.2, 50, 2.2), missionDorm);
         archCol.position.set(bx, 25, 24.4);
         dormGrp.add(archCol);
       }
-      grp.add(buildMountainRange({ minDist: 520, depth: 240, maxHeight: 110, phiSpan: 1.18, seed: 4.9, lowHex: '#1f2c22', midHex: '#4b4735', peakHex: '#6f6954' }));
+      grp.add(buildMountainRange({ minDist: 740, depth: 250, maxHeight: 78, phiSpan: 1.18, seed: 4.9, sharpFold: false, lowHex: '#1f2c22', midHex: '#4b4735', peakHex: '#6f6954' }));
       [[-215, -345, 36, 2.5, -1], [-115, -(cfDist + 24), 38, -2.0, 1.2], [235, -320, 36, -2.6, 1]].forEach(([px, pz, ph, cx, cz]) => {
         const p = buildCaliforniaPalmTree(ph, cx, cz);
         p.position.set(px, 0, pz);
@@ -5314,13 +6341,14 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
       addBuilding(0, -(cfDist + 95), 148, 66, 56, new THREE.MeshStandardMaterial({ color: '#c4a47c', roughness: 0.78 }), '#92400e', 0);
       grp.add(
         buildMountainRange({
-          minDist: 490,
+          minDist: 650,
           depth: 320,
           maxHeight: 245,
           phiSpan: 1.24,
           seed: 7.7,
+          sharpFold: true,
           cragPhi: -0.22,
-          cragAmp: 75,
+          cragAmp: 78,
           lowHex: '#2c302b',
           midHex: '#475569',
           peakHex: '#64748b',
@@ -5329,7 +6357,7 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
       );
       grp.add(buildNaturalPineOrOakGrove([[-230, -370], [-150, -430], [150, -430], [230, -370]], trunkMat, leafMat, true));
     } else if (id === 'app-state') {
-      // App State Beaver Field: Iconic Maroon infield apron cutout + "APPSTATE" behind plate, giant "A" in CF turf, 3B hitting barn + RF pond + autumn Blue Ridge foliage!
+      // App State Beaver Field: Maroon infield apron + "APPSTATE", giant "A" in CF turf, 3B hitting barn + RF pond + autumn Blue Ridge foliage!
       const maroonApron = new THREE.Mesh(
         new THREE.CircleGeometry(118, 42, -Math.PI * 0.76, Math.PI * 0.52),
         new THREE.MeshStandardMaterial({ color: '#6b1d2f', roughness: 0.76 })
@@ -5351,7 +6379,7 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
       rfPond.position.set(225, 0.12, -335);
       grp.add(rfPond);
       addBuilding(-140, -145, 28, 72, 20, new THREE.MeshStandardMaterial({ color: '#27272a', roughness: 0.7 }), '#18181b', 0.78);
-      grp.add(buildMountainRange({ minDist: 495, depth: 280, maxHeight: 172, phiSpan: 1.24, seed: 8.8, lowHex: '#6d3012', midHex: '#b45309', peakHex: '#d97706' }));
+      grp.add(buildMountainRange({ minDist: 620, depth: 280, maxHeight: 160, phiSpan: 1.24, seed: 8.8, sharpFold: false, lowHex: '#6d3012', midHex: '#b45309', peakHex: '#d97706' }));
     } else if (id === 'vandy') {
       // Vanderbilt Hawkins Field: Cursive "VandyBoys" + gold "V" decals + brick LF clubhouse behind 35-ft Monster + night treeline + distant Nashville spire
       const vbTex = makeTurfStencilTexture('VandyBoys', '#ffffff', '#1c3e2b', 'script', maxAniso);
@@ -5387,7 +6415,6 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
         grp.add(plaque);
       });
 
-      // Open 2-tier steel Gifford RF hitting pavilion (no solid box!)
       const giffGrp = new THREE.Group();
       giffGrp.position.set(205, 0, -295);
       giffGrp.rotation.y = -0.58;
@@ -5414,99 +6441,147 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
       });
       grp.add(buildNaturalPineOrOakGrove([[-90, -445], [0, -455], [90, -445]], trunkMat, leafMat, false));
     } else if (id === 'hs-eastlake') {
-      // Eastlake HS (San Diego): Iconic bright blue cylindrical EHS water tower beyond LF + scrub oaks + open Otay foothills
+      // Eastlake HS (Chula Vista): Iconic bright blue cylindrical EHS water tower beyond LF + flat suburban campus low roofs & scrub oaks (NO mountains!)
       const tankMat = new THREE.MeshStandardMaterial({ color: '#1d4ed8', roughness: 0.38, metalness: 0.25 });
       const waterTank = new THREE.Mesh(new THREE.CylinderGeometry(18, 18, 52, 24), tankMat);
       waterTank.position.set(-205, 26, -340);
       grp.add(waterTank);
       addBuilding(148, -110, 14, 24, 8, new THREE.MeshStandardMaterial({ color: '#1e3a8a', roughness: 0.72 }), '#0f172a', -0.78);
-      grp.add(buildMountainRange({ minDist: 490, depth: 230, maxHeight: 88, phiSpan: 1.18, seed: 9.1, lowHex: '#253526', midHex: '#4f5439', peakHex: '#737054' }));
-      grp.add(buildNaturalPineOrOakGrove([[-155, -405], [60, -415], [140, -395]], trunkMat, leafMat, false));
+      const flatCampus = new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.8 });
+      addBuilding(95, -(cfDist + 95), 88, 30, 14, flatCampus, '#475569', -0.18);
+      grp.add(buildNaturalPineOrOakGrove([[-175, -395], [-60, -415], [60, -415], [160, -390]], trunkMat, leafMat, false));
     } else if (id === 'hs-corona') {
-      // Corona HS (CA): Subtle red/gold "C" stencil behind plate, low RF buildings well past fence, 5 tall palms & Inland Empire ridge
+      // Corona HS (CA): Subtle gold/red "C" stencil behind plate, LF red "MRS. WILK'S BOARD" header above scoreboard, 5 tall palms & far Inland Empire ridge
       const cTex = makeTurfStencilTexture('C', '#facc15', '#991b1b', 'block', maxAniso);
       addTurfDecal(cTex, 0, 14, 13, 8, 0);
+      const mrsC = document.createElement('canvas');
+      mrsC.width = 512;
+      mrsC.height = 96;
+      const mctx = mrsC.getContext('2d');
+      mctx.fillStyle = '#b91c1c';
+      mctx.fillRect(0, 0, 512, 96);
+      mctx.strokeStyle = '#facc15';
+      mctx.lineWidth = 6;
+      mctx.strokeRect(4, 4, 504, 88);
+      mctx.fillStyle = '#ffffff';
+      mctx.font = '900 38px sans-serif';
+      mctx.textAlign = 'center';
+      mctx.textBaseline = 'middle';
+      mctx.fillText("MRS. WILK'S BOARD", 256, 50);
+      const mrsTex = new THREE.CanvasTexture(mrsC);
+      mrsTex.colorSpace = THREE.SRGBColorSpace;
+      mrsTex.anisotropy = maxAniso;
+      const sbDCor = stSpec.wallDist(-0.50) + 20;
+      const mrsSign = new THREE.Mesh(new THREE.BoxGeometry(40, 6.2, 2.0), [
+        new THREE.MeshStandardMaterial({ color: '#991b1b', roughness: 0.5 }),
+        new THREE.MeshStandardMaterial({ color: '#991b1b', roughness: 0.5 }),
+        new THREE.MeshStandardMaterial({ color: '#991b1b', roughness: 0.5 }),
+        new THREE.MeshStandardMaterial({ color: '#991b1b', roughness: 0.5 }),
+        new THREE.MeshBasicMaterial({ map: mrsTex, fog: false }),
+        new THREE.MeshStandardMaterial({ color: '#991b1b', roughness: 0.5 })
+      ]);
+      mrsSign.position.set(Math.sin(-0.50) * sbDCor, 33.8, -Math.cos(-0.50) * sbDCor);
+      mrsSign.rotation.y = 0.50;
+      grp.add(mrsSign);
+
       const coronaCampus = new THREE.MeshStandardMaterial({ color: '#efe5d0', roughness: 0.84 });
       addBuilding(145, -(cfDist + 76), 74, 28, 9, coronaCampus, '#78350f', -0.14);
       addBuilding(-140, -(cfDist + 82), 68, 28, 8.5, coronaCampus, '#475569', 0.18);
-      grp.add(buildMountainRange({ minDist: 465, depth: 245, maxHeight: 144, phiSpan: 1.18, seed: 7.4, lowHex: '#273222', midHex: '#5c523b', peakHex: '#84745c' }));
+      grp.add(buildMountainRange({ minDist: 760, depth: 250, maxHeight: 118, phiSpan: 1.18, seed: 7.4, sharpFold: false, lowHex: '#273222', midHex: '#5c523b', peakHex: '#84745c' }));
       [[-150, -(cfDist + 24), 40, 2.2, -1], [-95, -(cfDist + 26), 38, -1.8, 1.2], [54, -(cfDist + 26), 42, 1.5, -0.8], [95, -(cfDist + 24), 39, 2.0, 1.0], [165, -(cfDist + 18), 37, -2.2, -1]].forEach(([px, pz, ph, cx, cz]) => {
         const p = buildCaliforniaPalmTree(ph, cx, cz);
         p.position.set(px, 0, pz);
         grp.add(p);
       });
     } else if (id === 'hs-cchs') {
-      // Cathedral Catholic HS (Carmel Valley): Crimson-gold "CC" turf logo behind plate, forest-green fence w/ yellow cap, grassy CF hill & 3-story Spanish RF hill complex!
+      // Cathedral Catholic HS (Carmel Valley): Crimson-gold "CC" turf logo behind plate, berm strictly OUTSIDE RF fence topped by 3-story Spanish stucco complex + pines/eucalyptus!
       const ccTex = makeTurfStencilTexture('CC', '#facc15', '#991b1b', 'block', maxAniso);
       addTurfDecal(ccTex, 0, 14, 15, 8, 0);
-      const rfHill = new THREE.Mesh(
-        new THREE.CylinderGeometry(86, 128, 22, 24),
-        new THREE.MeshStandardMaterial({ color: '#1b3d26', roughness: 0.9 })
-      );
-      rfHill.position.set(205, 8, -365);
-      grp.add(rfHill);
+      grp.add(buildOutfieldBerm(stSpec.wallDist, 14, 56, 1.8, 18, 0.14, 0.76, 30, grassBermMat, concreteMat));
       const cchsStucco = new THREE.MeshStandardMaterial({ color: '#e8dcc2', roughness: 0.8 });
-      const rfCampus = addBuilding(205, -365, 114, 40, 32, cchsStucco, '#9a3412', -0.45);
-      rfCampus.position.y = 18;
+      const dormDist = stSpec.wallDist(0.45) + 52;
+      const rfCampus = addBuilding(Math.sin(0.45) * dormDist, -Math.cos(0.45) * dormDist, 114, 38, 30, cchsStucco, '#9a3412', -0.45);
+      rfCampus.position.y = 14;
       const darkWindowMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.4 });
       for (let wr = 0; wr < 2; wr++) {
         for (let wc = -2; wc <= 2; wc++) {
           const wPane = new THREE.Mesh(new THREE.PlaneGeometry(9.5, 6.2), darkWindowMat);
-          wPane.position.set(wc * 20, 10 + wr * 11.5, 20.6);
+          wPane.position.set(wc * 20, 10 + wr * 11.5, 19.6);
           rfCampus.add(wPane);
         }
       }
-      grp.add(buildMountainRange({ minDist: 480, depth: 240, maxHeight: 98, phiSpan: 1.18, seed: 10.4, lowHex: '#1f2e22', midHex: '#4f553c', peakHex: '#737059' }));
+      grp.add(buildMountainRange({ minDist: 760, depth: 240, maxHeight: 68, phiSpan: 1.18, seed: 10.4, sharpFold: false, lowHex: '#1f2e22', midHex: '#4f553c', peakHex: '#737059' }));
       grp.add(buildNaturalPineOrOakGrove([[-215, -330], [-125, -405], [-35, -425], [65, -420], [135, -395]], trunkMat, leafMat, true));
     } else if (id === 'hs-tp') {
-      // Torrey Pines HS — Falcons Field: Burgundy wall, bright green CF eye, concrete terraced hillside bleachers behind CF & coastal pines
-      const tpTex = makeTurfStencilTexture('TP', '#f8fafc', '#6b1d2f', 'block', maxAniso);
+      // Torrey Pines HS — Falcons Field: Forest-green windscreen, terraced concrete/bronze hillside bleachers behind LF–CF & Del Mar coastal pines + hillside homes (NO terracotta berm!)
+      const tpTex = makeTurfStencilTexture('TP', '#f8fafc', '#23423a', 'block', maxAniso);
       addTurfDecal(tpTex, 0, 14, 16, 8, 0);
-      const cfSlope = new THREE.Mesh(new THREE.BoxGeometry(116, 14, 48), new THREE.MeshStandardMaterial({ color: '#1f442a', roughness: 0.9 }));
-      cfSlope.position.set(0, 6, -(cfDist + 36));
-      grp.add(cfSlope);
-      const cfTerrace = buildAluminumBleacherSection(96, 6, concreteMat, new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.78 }));
-      cfTerrace.position.set(0, 14, -(cfDist + 42));
-      grp.add(cfTerrace);
-      grp.add(buildMountainRange({ minDist: 495, depth: 245, maxHeight: 92, phiSpan: 1.2, seed: 11.2, lowHex: '#1d3228', midHex: '#3f5a46', peakHex: '#647967' }));
-      grp.add(buildNaturalPineOrOakGrove([[-225, -310], [-145, -395], [-65, -425], [65, -425], [150, -395], [225, -315]], trunkMat, leafMat, true));
+      const tpTerraceMat = new THREE.MeshStandardMaterial({ color: '#475569', roughness: 0.88, side: THREE.DoubleSide });
+      const tpBleacherMat = new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.72 });
+      [-0.36, 0.0].forEach((bPhi) => {
+        const bd = stSpec.wallDist(bPhi) + 28;
+        const sec = buildAluminumBleacherSection(76, 6, concreteMat, tpBleacherMat);
+        sec.position.set(Math.sin(bPhi) * bd, 2, -Math.cos(bPhi) * bd);
+        sec.rotation.y = -bPhi;
+        grp.add(sec);
+      });
+      grp.add(buildOutfieldBerm(stSpec.wallDist, 36, 48, 0, 12, -0.50, 0.25, 24, tpTerraceMat, concreteMat));
+      const tpHomeMat = new THREE.MeshStandardMaterial({ color: '#f1ede4', roughness: 0.82 });
+      [[-140, -(cfDist + 64)], [10, -(cfDist + 68)], [135, -(cfDist + 60)]].forEach(([hx, hz]) => {
+        const h = addBuilding(hx, hz, 36, 26, 12, tpHomeMat, '#7c2d12', 0.14);
+        h.position.y = 10;
+      });
+      grp.add(buildNaturalPineOrOakGrove([[-235, -305], [-165, -385], [-85, -420], [0, -430], [85, -420], [165, -385], [235, -305]], trunkMat, leafMat, true));
       [[-195, -245, 36, 3.2, -1.2], [195, -245, 36, -3.2, -1.2]].forEach(([px, pz, ph, cx, cz]) => {
         const p = buildCaliforniaPalmTree(ph, cx, cz);
         p.position.set(px, 0, pz);
         grp.add(p);
       });
     } else if (id === 'hs-monte-vista') {
-      // Monte Vista HS — Monarchs Field (Spring Valley): Maroon foul aprons w/ gold "MV", maroon windscreen, terraced grassy CF/RF hill!
+      // Monte Vista HS — Monarchs Field (Spring Valley): Maroon foul aprons w/ gold "MV", maroon fence, dry chaparral olive-tan berm (NO turfTex stripes!) & hillside homes nestled cleanly into slope!
       const mvApronMat = new THREE.MeshStandardMaterial({ color: '#7f1d1d', roughness: 0.78 });
       [-1, 1].forEach((side) => {
-        const apron = new THREE.Mesh(new THREE.PlaneGeometry(24, 14), mvApronMat);
+        const apron = new THREE.Mesh(new THREE.PlaneGeometry(28, 18), mvApronMat);
         apron.rotation.x = -Math.PI / 2;
         apron.rotation.z = -side * 0.72;
-        apron.position.set(side * 24, 0.044, -8);
+        apron.position.set(side * 25, 0.044, -9);
         grp.add(apron);
       });
       const mvTex = makeTurfStencilTexture('MV', '#fde68a', '#7f1d1d', 'block', maxAniso);
-      addTurfDecal(mvTex, -24, -8, 12, 7, 0.72);
-      addTurfDecal(mvTex, 24, -8, 12, 7, -0.72);
-      const mvSlope = new THREE.Mesh(new THREE.CylinderGeometry(118, 155, 22, 28), new THREE.MeshStandardMaterial({ color: '#2b472b', roughness: 0.9 }));
-      mvSlope.position.set(70, 9, -(cfDist + 76));
-      grp.add(mvSlope);
-      grp.add(buildMountainRange({ minDist: 470, depth: 245, maxHeight: 132, phiSpan: 1.2, seed: 12.1, lowHex: '#253322', midHex: '#5a5038', peakHex: '#84745c' }));
+      addTurfDecal(mvTex, -25, -9, 13, 8, 0.72);
+      addTurfDecal(mvTex, 25, -9, 13, 8, -0.72);
+      const mvBermMat = new THREE.MeshStandardMaterial({ color: '#6b5e3c', roughness: 0.96, side: THREE.DoubleSide });
+      grp.add(buildOutfieldBerm(stSpec.wallDist, 14, 76, 1.5, 18, -0.28, 0.68, 32, mvBermMat, concreteMat));
+      const mvHouseMat = new THREE.MeshStandardMaterial({ color: '#efe5d0', roughness: 0.82 });
+      [[-110, -(cfDist + 56)], [0, -(cfDist + 60)], [110, -(cfDist + 54)], [200, -(cfDist + 38)]].forEach(([hx, hz]) => {
+        const h = addBuilding(hx, hz, 34, 24, 12, mvHouseMat, '#7c2d12', 0.12);
+        h.position.y = 7.0;
+      });
+      grp.add(buildMountainRange({ minDist: 680, depth: 240, maxHeight: 95, phiSpan: 1.2, seed: 12.1, sharpFold: false, lowHex: '#253322', midHex: '#5a5038', peakHex: '#84745c' }));
       grp.add(buildNaturalPineOrOakGrove([[-210, -335], [-115, -405], [-15, -425], [140, -405], [220, -335]], trunkMat, leafMat, false));
     } else if (id === 'hs-poway') {
-      // Poway HS — Titan Field (North County): Navy windscreen, circular mowed infield turf pattern, light-green 3B equipment building & adjacent courts
+      // Poway HS — Titan Field (North County): Navy windscreen, subtle concentric mowed grass rings around mound, light-green 3B shack & courts
       const titanTex = makeTurfStencilTexture('TITANS', '#ffffff', '#1e3a8a', 'block', maxAniso);
       addTurfDecal(titanTex, 0, 14, 17, 8, 0);
+      const mowLightMat = new THREE.MeshBasicMaterial({ color: '#bef264', transparent: true, opacity: 0.075, depthWrite: false, side: THREE.DoubleSide });
+      for (let ri = 0; ri < 7; ri++) {
+        const rIn = 104 + ri * 44;
+        const rOut = rIn + 22;
+        const mowBand = new THREE.Mesh(new THREE.RingGeometry(rIn, rOut, 48, 1, Math.PI * 0.22, Math.PI * 0.56), mowLightMat);
+        mowBand.rotation.x = -Math.PI / 2;
+        mowBand.position.set(0, 0.038, -60.5);
+        grp.add(mowBand);
+      }
       const lightGreenDug = new THREE.MeshStandardMaterial({ color: '#6b9080', roughness: 0.76 });
       addBuilding(-138, -110, 26, 48, 12, lightGreenDug, '#334155', 0.78);
       const tennisCourt = new THREE.Mesh(new THREE.PlaneGeometry(54, 40), new THREE.MeshStandardMaterial({ color: '#15803d', roughness: 0.85 }));
       tennisCourt.rotation.x = -Math.PI / 2;
       tennisCourt.position.set(-225, 0.08, -220);
       grp.add(tennisCourt);
-      grp.add(buildMountainRange({ minDist: 470, depth: 260, maxHeight: 146, phiSpan: 1.22, seed: 12.6, lowHex: '#253322', midHex: '#5a5038', peakHex: '#84745c' }));
+      grp.add(buildMountainRange({ minDist: 760, depth: 240, maxHeight: 95, phiSpan: 1.22, seed: 12.6, sharpFold: false, lowHex: '#253322', midHex: '#5a5038', peakHex: '#84745c' }));
       grp.add(buildNaturalPineOrOakGrove([[-195, -370], [185, -365], [115, -415]], trunkMat, leafMat, false));
     } else if (id === 'hs-granite') {
-      // Granite Hills HS — Eagles Field (El Cajon): Dark navy Eagles wall, red football track outside LF, campus pool/gym behind RF & rocky El Cajon ridge
+      // Granite Hills HS — Eagles Field (El Cajon): 16-ft black CF mesh wall, palm treeline, red football track outside LF, campus pool/gym behind RF & smooth distant El Cajon ridge
       const eaglesTex = makeTurfStencilTexture('EAGLES', '#cbd5e1', '#172554', 'block', maxAniso);
       addTurfDecal(eaglesTex, 0, 14, 18, 8, 0);
       const lfTrack = new THREE.Mesh(new THREE.RingGeometry(48, 72, 32), new THREE.MeshStandardMaterial({ color: '#b91c1c', roughness: 0.84 }));
@@ -5517,16 +6592,14 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
       lfField.position.set(-265, 0.09, -260);
       grp.add(lfTrack, lfField);
       addBuilding(245, -285, 76, 36, 16, new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.78 }), '#1e3a8a', -0.45);
-      const rockOutcropMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', roughness: 0.92 });
-      [[-170, -(cfDist + 45), 14], [-115, -(cfDist + 65), 18], [125, -(cfDist + 58), 16], [180, -(cfDist + 42), 14]].forEach(([bx, bz, br]) => {
-        const crag = new THREE.Mesh(new THREE.IcosahedronGeometry(br, 1), rockOutcropMat);
-        crag.scale.set(1.4, 0.85, 1.1);
-        crag.position.set(bx, br * 0.45, bz);
-        grp.add(crag);
+      [[-215, -330, 36, 2.2, -1], [-165, -365, 38, -1.8, 1], [165, -360, 38, 1.8, -1], [215, -320, 36, -2.0, 1]].forEach(([px, pz, ph, cx, cz]) => {
+        const p = buildCaliforniaPalmTree(ph, cx, cz);
+        p.position.set(px, 0, pz);
+        grp.add(p);
       });
-      grp.add(buildMountainRange({ minDist: 465, depth: 250, maxHeight: 158, phiSpan: 1.22, seed: 14.1, cragPhi: 0.25, cragAmp: 42, lowHex: '#2d3124', midHex: '#645c4c', peakHex: '#94a3b8' }));
+      grp.add(buildMountainRange({ minDist: 720, depth: 250, maxHeight: 96, phiSpan: 1.22, seed: 14.1, sharpFold: false, lowHex: '#2f3b26', midHex: '#5a523c', peakHex: '#736a54' }));
     } else if (id === 'hs-santana') {
-      // Santana HS — Sultans Field (Santee): Purple home-plate halo circle, basketball/tennis courts outside 3B, white campus roof & steep Santee ridge!
+      // Santana HS — Sultans Field (Santee): Purple home-plate halo circle, 3B courts, white campus roof & distant Santee ridge
       const purpleHalo = new THREE.Mesh(new THREE.CircleGeometry(15.2, 36), new THREE.MeshStandardMaterial({ color: '#581c87', roughness: 0.78 }));
       purpleHalo.rotation.x = -Math.PI / 2;
       purpleHalo.position.set(0, 0.039, 0.2);
@@ -5539,59 +6612,170 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
       court3b.position.set(-158, 0.08, -125);
       grp.add(court3b);
       const santeeStucco = new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.76 });
-      addBuilding(-225, -330, 88, 34, 15, santeeStucco, '#cbd5e1', 0.42);
-      grp.add(buildMountainRange({ minDist: 475, depth: 250, maxHeight: 162, phiSpan: 1.22, seed: 15.7, cragPhi: -0.18, cragAmp: 42, lowHex: '#273124', midHex: '#5a4f3c', peakHex: '#7c7058' }));
+      addBuilding(-205, -340, 88, 34, 15, santeeStucco, '#cbd5e1', 0.42);
+      grp.add(buildMountainRange({ minDist: 720, depth: 250, maxHeight: 112, phiSpan: 1.22, seed: 15.7, sharpFold: false, lowHex: '#273124', midHex: '#5a4f3c', peakHex: '#7c7058' }));
       grp.add(buildNaturalPineOrOakGrove([[-210, -345], [0, -425], [140, -405], [215, -345]], trunkMat, leafMat, false));
     } else if (id === 'hs-grossmont') {
-      // Grossmont HS — Gizoni Field (La Mesa): "Welcome to Gizoni Field" CF sign + gray solar parking canopies behind RCF/RF + Mt. Helix!
+      // Grossmont HS — Gizoni Field (La Mesa): Blue/Black-CF/17-ft-RF fence, "Welcome to / GIZONI FIELD" in LCF, asphalt parking lot + cars + twin solar carport canopies behind CF–RF, teal LF park shack & open urban horizon (NO mountains!)
       const ghsTex = makeTurfStencilTexture('FOOTHILLERS', '#f8fafc', '#1d4ed8', 'block', maxAniso);
       addTurfDecal(ghsTex, 0, 14, 21, 8, 0);
-      const gizoniTex = makeCollegeVideoboardTexture('WELCOME TO', 'GIZONI FIELD', 'GROSSMONT FOOTHILLERS', '#1e3a8a', '#facc15', maxAniso);
+      const gizC = document.createElement('canvas');
+      gizC.width = 512;
+      gizC.height = 256;
+      const gctx = gizC.getContext('2d');
+      gctx.fillStyle = '#1e3a8a';
+      gctx.fillRect(0, 0, 512, 256);
+      gctx.strokeStyle = '#facc15';
+      gctx.lineWidth = 10;
+      gctx.strokeRect(8, 8, 496, 240);
+      gctx.fillStyle = '#fef08a';
+      gctx.font = 'bold 34px Georgia, serif';
+      gctx.textAlign = 'center';
+      gctx.fillText('Welcome to', 256, 72);
+      gctx.fillStyle = '#facc15';
+      gctx.font = '900 72px Georgia, serif';
+      gctx.fillText('GIZONI FIELD', 256, 178);
+      const gizoniTex = new THREE.CanvasTexture(gizC);
+      gizoniTex.colorSpace = THREE.SRGBColorSpace;
+      gizoniTex.anisotropy = maxAniso;
+      const gizPhi = -0.19;
+      const gizDist = stSpec.wallDist(gizPhi) + 18;
       const gizSign = new THREE.Group();
-      gizSign.position.set(0, 18, -(cfDist + 24));
-      const gizBoard = new THREE.Mesh(new THREE.PlaneGeometry(34, 14), new THREE.MeshBasicMaterial({ map: gizoniTex, fog: false }));
-      const gizPostL = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, 18, 8), steelMat);
-      gizPostL.position.set(-13, -9, -0.4);
+      gizSign.position.set(Math.sin(gizPhi) * gizDist, 18.0, -Math.cos(gizPhi) * gizDist);
+      gizSign.rotation.y = -gizPhi;
+      const gizBoard = new THREE.Mesh(new THREE.BoxGeometry(38, 16.5, 1.4), [
+        new THREE.MeshStandardMaterial({ color: '#172554', roughness: 0.5 }),
+        new THREE.MeshStandardMaterial({ color: '#172554', roughness: 0.5 }),
+        new THREE.MeshStandardMaterial({ color: '#172554', roughness: 0.5 }),
+        new THREE.MeshStandardMaterial({ color: '#172554', roughness: 0.5 }),
+        new THREE.MeshBasicMaterial({ map: gizoniTex, fog: false }),
+        new THREE.MeshStandardMaterial({ color: '#172554', roughness: 0.5 })
+      ]);
+      const gizPostL = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.72, 18.5, 8), steelMat);
+      gizPostL.position.set(-14, -9.2, -0.4);
       const gizPostR = gizPostL.clone();
-      gizPostR.position.x = 13;
+      gizPostR.position.x = 14;
       gizSign.add(gizBoard, gizPostL, gizPostR);
       grp.add(gizSign);
 
-      // Angled gray solar parking canopies behind RCF/RF
-      const solarMat = new THREE.MeshStandardMaterial({ color: '#334155', metalness: 0.45, roughness: 0.36 });
-      [[145, -(cfDist + 28)], [215, -(cfDist + 16)], [270, -(cfDist - 22)]].forEach(([sx, sz]) => {
-        const canopy = new THREE.Mesh(new THREE.BoxGeometry(56, 1.4, 24), solarMat);
-        canopy.position.set(sx, 14, sz);
-        canopy.rotation.set(0.18, -0.32, 0);
-        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.7, 14, 8), steelMat);
-        leg.position.set(sx, 7, sz);
-        grp.add(canopy, leg);
+      // Large Asphalt Parking Lot behind CF–RF + 12 parked cars + 2 long rows of angled solar carport canopies
+      const ghsLotMat = new THREE.MeshStandardMaterial({ map: makeParkingLotTexture(maxAniso), roughness: 0.88 });
+      const ghsLot = new THREE.Mesh(new THREE.PlaneGeometry(340, 165), ghsLotMat);
+      ghsLot.rotation.x = -Math.PI / 2;
+      ghsLot.rotation.z = -0.28;
+      ghsLot.position.set(170, 0.06, -(cfDist + 30));
+      grp.add(ghsLot);
+      grp.add(buildParkedCarsGroup([
+        [68, -(cfDist + 46)], [88, -(cfDist + 40)], [108, -(cfDist + 34)], [128, -(cfDist + 28)], [148, -(cfDist + 22)], [168, -(cfDist + 16)],
+        [188, -(cfDist + 10)], [208, -(cfDist + 4)], [228, -(cfDist - 6)], [248, -(cfDist - 16)], [140, -(cfDist + 56)], [170, -(cfDist + 48)]
+      ], -0.28));
+
+      const solarPanelMat = new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.45, roughness: 0.34 });
+      const solarRimMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', metalness: 0.5, roughness: 0.4 });
+      [[108, -(cfDist + 42), 148, -0.28], [218, -(cfDist - 4), 148, -0.52]].forEach(([sx, sz, sLen, sYaw]) => {
+        const scGrp = new THREE.Group();
+        scGrp.position.set(sx, 0, sz);
+        scGrp.rotation.y = sYaw;
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(sLen, 1.3, 28), solarPanelMat);
+        deck.position.y = 14.5;
+        deck.rotation.x = 0.16;
+        const edgeRim = new THREE.Mesh(new THREE.BoxGeometry(sLen + 2, 1.4, 1.4), solarRimMat);
+        edgeRim.position.set(0, 12.6, 13.8);
+        scGrp.add(deck, edgeRim);
+        for (let px = -sLen * 0.4; px <= sLen * 0.4; px += sLen * 0.2) {
+          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.78, 14.5, 8), steelMat);
+          col.position.set(px, 7.25, 0);
+          scGrp.add(col);
+        }
+        grp.add(scGrp);
       });
 
-      grp.add(buildMountainRange({ minDist: 465, depth: 250, maxHeight: 162, phiSpan: 1.22, seed: 16.9, cragPhi: 0.04, cragAmp: 48, lowHex: '#243222', midHex: '#574f3b', peakHex: '#80765e' }));
-      [[-185, -(cfDist + 24), 38, 2.4, -1], [190, -(cfDist + 24), 38, -2.4, 1]].forEach(([px, pz, ph, cx, cz]) => {
+      // Small teal LF park shack + mature park trees behind LF/LCF + 1B tennis courts
+      addBuilding(-165, -(cfDist + 28), 32, 22, 11, new THREE.MeshStandardMaterial({ color: '#477688', roughness: 0.78 }), '#334155', 0.32);
+      const ghsCourts = new THREE.Mesh(new THREE.PlaneGeometry(54, 40), new THREE.MeshStandardMaterial({ color: '#15803d', roughness: 0.85 }));
+      ghsCourts.rotation.x = -Math.PI / 2;
+      ghsCourts.rotation.z = -0.75;
+      ghsCourts.position.set(162, 0.08, -118);
+      grp.add(ghsCourts);
+      grp.add(buildNaturalPineOrOakGrove([[-215, -310], [-145, -385], [-65, -425], [20, -430]], trunkMat, leafMat, false));
+      [[-185, -(cfDist + 24), 38, 2.4, -1], [210, -(cfDist + 14), 38, -2.4, 1]].forEach(([px, pz, ph, cx, cz]) => {
         const p = buildCaliforniaPalmTree(ph, cx, cz);
         p.position.set(px, 0, pz);
         grp.add(p);
       });
     } else if (id === 'hs-valhalla') {
-      // Valhalla HS — Norsemen Field (Rancho San Diego): Alternating orange/blue "V A L" behind plate + steep rocky chaparral hill rising right behind CF/RCF!
+      // Valhalla HS — Norsemen Field (Rancho San Diego): Alternating orange/blue "V A L" behind plate + Left-Field Football Stadium Complex + Olive Chaparral Hill behind CF/RCF!
       const vOrangeTex = makeTurfStencilTexture('V', '#f97316', '#1e3a8a', 'block', maxAniso);
       const aBlueTex = makeTurfStencilTexture('A', '#3b82f6', '#1e3a8a', 'block', maxAniso);
       const lBlueTex = makeTurfStencilTexture('L', '#3b82f6', '#1e3a8a', 'block', maxAniso);
       addTurfDecal(vOrangeTex, -9, 14, 7, 7, 0);
       addTurfDecal(aBlueTex, 0, 14, 7, 7, 0);
       addTurfDecal(lBlueTex, 9, 14, 7, 7, 0);
-      const hillsdaleRock = new THREE.MeshStandardMaterial({ color: '#78716c', roughness: 0.92 });
-      [[-140, -(cfDist + 48), 16], [105, -(cfDist + 56), 19], [168, -(cfDist + 42), 15]].forEach(([bx, bz, br]) => {
-        const crag = new THREE.Mesh(new THREE.IcosahedronGeometry(br, 1), hillsdaleRock);
-        crag.scale.set(1.5, 0.9, 1.1);
-        crag.position.set(bx, br * 0.45, bz);
-        grp.add(crag);
+
+      // Left-Field Football Stadium Complex clearly visible over LF wall: red oval track, lined football turf, goalposts, elevated multi-tier bleachers, press box & stadium lights
+      const fbGrp = new THREE.Group();
+      fbGrp.position.set(-265, 0, -265);
+      fbGrp.rotation.y = 0.62;
+      const fbTrack = new THREE.Mesh(new THREE.RingGeometry(52, 74, 36), new THREE.MeshStandardMaterial({ color: '#991b1b', roughness: 0.85 }));
+      fbTrack.rotation.x = -Math.PI / 2;
+      fbTrack.scale.set(1.45, 0.92, 1);
+      fbTrack.position.y = 0.08;
+      const fbTurf = new THREE.Mesh(new THREE.PlaneGeometry(142, 76), new THREE.MeshStandardMaterial({ map: makeFootballFieldTexture(maxAniso), roughness: 0.86 }));
+      fbTurf.rotation.x = -Math.PI / 2;
+      fbTurf.position.y = 0.12;
+      const gpMat = new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.4, metalness: 0.3 });
+      [-66, 66].forEach((gx) => {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 9, 8), gpMat);
+        post.position.set(gx, 4.5, 0);
+        const cross = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 14, 8), gpMat);
+        cross.rotation.x = Math.PI / 2;
+        cross.position.set(gx, 9, 0);
+        const upL = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 11, 8), gpMat);
+        upL.position.set(gx, 14.5, -7);
+        const upR = upL.clone();
+        upR.position.z = 7;
+        fbGrp.add(post, cross, upL, upR);
       });
-      grp.add(buildMountainRange({ minDist: 425, depth: 260, maxHeight: 196, phiSpan: 1.24, seed: 18.2, cragPhi: 0.16, cragAmp: 62, lowHex: '#2c3024', midHex: '#5e5544', peakHex: '#8d816f' }));
+      const fbBleachers = buildAluminumBleacherSection(126, 12, steelMat, new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.6 }));
+      fbBleachers.position.set(0, 2, -62);
+      const pressBox = addBuilding(0, -96, 36, 12, 11, new THREE.MeshStandardMaterial({ color: '#1e3a8a', roughness: 0.6 }), '#0f172a', 0);
+      grp.remove(pressBox);
+      pressBox.position.y = 20;
+      fbGrp.add(pressBox);
+      [-76, 76].forEach((lx) => {
+        const fbPole = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 1.05, 68, 10), steelMat);
+        fbPole.position.set(lx, 34, -76);
+        const fbHead = new THREE.Mesh(new THREE.BoxGeometry(12, 5, 1.5), new THREE.MeshBasicMaterial({ color: '#e2e8f0' }));
+        fbHead.position.set(lx, 67, -75);
+        fbGrp.add(fbPole, fbHead);
+      });
+      fbGrp.add(fbTrack, fbTurf, fbBleachers);
+      grp.add(fbGrp);
+
+      // Olive chaparral mound strictly behind CF–RCF ONLY (LF sky stays completely open behind football stadium!)
+      grp.add(
+        buildMountainRange({
+          minDist: 495,
+          depth: 245,
+          maxHeight: 118,
+          phiCenter: 0.32,
+          phiSpan: 0.60,
+          seed: 18.2,
+          sharpFold: false,
+          lowHex: '#2f3f26',
+          midHex: '#465432',
+          peakHex: '#5b6640'
+        })
+      );
+      const chapPts = [];
+      for (let i = 0; i < 12; i++) {
+        const phi = 0.06 + (i / 11) * 0.56;
+        const d = 468 + ((i * 19) % 24);
+        chapPts.push([Math.sin(phi) * d, -Math.cos(phi) * d]);
+      }
+      grp.add(buildNaturalPineOrOakGrove(chapPts, trunkMat, new THREE.MeshStandardMaterial({ color: '#3f522d', roughness: 0.88 }), false));
     } else {
-      // Rancho Bernardo HS (San Diego): 8-lane bright blue swimming pool complex outside 3B + adjacent softball dirt + 6 spaced palms + distant hill homes!
+      // Rancho Bernardo HS (San Diego): 8-lane bright blue swimming pool complex outside 3B + adjacent softball dirt + 4 spaced palms + distant Carmel Mtn ranch ridge!
       const poolMesh = new THREE.Mesh(
         new THREE.PlaneGeometry(42, 68),
         new THREE.MeshPhysicalMaterial({ color: '#0284c7', roughness: 0.14, clearcoat: 0.85 })
@@ -5615,7 +6799,7 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
         grp.add(p);
       });
       grp.add(buildNaturalPineOrOakGrove([[-150, -455], [0, -470], [160, -455]], trunkMat, leafMat, false));
-      grp.add(buildMountainRange({ minDist: 515, depth: 240, maxHeight: 112, phiSpan: 1.18, seed: 8.3, lowHex: '#253526', midHex: '#4f5439', peakHex: '#737054' }));
+      grp.add(buildMountainRange({ minDist: 740, depth: 240, maxHeight: 72, phiSpan: 1.18, seed: 8.3, sharpFold: false, lowHex: '#253526', midHex: '#4f5439', peakHex: '#737054' }));
     }
 
     const flagPole = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.48, 24, 10), steelMat);
@@ -5664,6 +6848,10 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
   const _armVec = new THREE.Vector3();
   const _armDir = new THREE.Vector3();
   const _armQuat = new THREE.Quaternion();
+  const _invArmQuat = new THREE.Quaternion();
+  const _elbowLocal = new THREE.Vector3();
+  const _elbowDir = new THREE.Vector3();
+  const _foreDir = new THREE.Vector3();
   const _batStanceK = new THREE.Vector3(-2.46, 4.18, 0.62);
   const _batStanceD = new THREE.Vector3(-0.18, 0.94, 0.29).normalize();
   const _batSlotK = new THREE.Vector3(-2.55, 3.24, 0.72);
@@ -5777,27 +6965,27 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
 
   const LIGHTING_PRESETS = {
     morning: {
-      skyTop: '#2563eb',
-      skyMid: '#7dd3fc',
-      skyLow: '#dbeafe',
-      hemiSky: '#dbeafe',
+      skyTop: '#3b82f6',
+      skyMid: '#93c5fd',
+      skyLow: '#e0f2fe',
+      hemiSky: '#e0f2fe',
       hemiGround: '#1e3a28',
-      hemiInt: 1.05,
+      hemiInt: 1.08,
       keyHex: '#fffbeb',
-      keyInt: 2.35,
+      keyInt: 2.38,
       keyPos: [145, 92, 60],
       rimHex: '#bae6fd',
       rimInt: 0.72,
-      exposure: 1.15,
+      exposure: 1.16,
       lightsOn: false
     },
     day: {
-      skyTop: '#1d4ed8',
-      skyMid: '#38bdf8',
-      skyLow: '#bae6fd',
+      skyTop: '#2563eb',
+      skyMid: '#60a5fa',
+      skyLow: '#dbeafe',
       hemiSky: '#e0f2fe',
       hemiGround: '#1f492d',
-      hemiInt: 1.18,
+      hemiInt: 1.2,
       keyHex: '#fff7e6',
       keyInt: 2.8,
       keyPos: [95, 175, 80],
@@ -5852,8 +7040,6 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
     const p = LIGHTING_PRESETS[resolvedMode] || LIGHTING_PRESETS.day;
     if (isCage) {
       paintSky(st.skyTop, st.skyMid, st.skyLow);
-    } else if (curLightingMode === 'auto' && st.skyTop) {
-      paintSky(st.skyTop, st.skyMid, st.skyLow);
     } else {
       paintSky(p.skyTop, p.skyMid, p.skyLow);
     }
@@ -5870,11 +7056,22 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
     const grp = stadiumGroups[curStadiumId];
     if (grp && grp.userData && grp.userData.lightGroup) {
       const lg = grp.userData.lightGroup;
-      if (lg.userData.bulbMat) {
-        lg.userData.bulbMat.color.set(p.lightsOn ? '#ffffff' : '#64748b');
+      const offHex = '#64748b';
+      const onHex = '#f8fafc';
+      if (lg.userData.bulbMatEven) lg.userData.bulbMatEven.color.set(p.lightsOn ? onHex : offHex);
+      if (lg.userData.bulbMatOdd) lg.userData.bulbMatOdd.color.set(p.lightsOn ? onHex : offHex);
+      if (lg.userData.glowHaloMat) {
+        lg.userData.glowHaloMat.color.set('#e0f2fe');
+        lg.userData.glowHaloMat.opacity = p.lightsOn ? 0.24 : 0.0;
+      }
+      if (Array.isArray(lg.userData.headGroups)) {
+        for (const hg of lg.userData.headGroups) {
+          hg.headGrp.rotation.set(hg.baseRx, hg.baseRy, hg.baseRz);
+        }
       }
       if (Array.isArray(lg.userData.beamMats)) {
         for (const bm of lg.userData.beamMats) {
+          bm.color.set('#e0f2fe');
           bm.opacity = p.lightsOn ? 0.052 : 0.0;
         }
       }
@@ -5898,6 +7095,9 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
       applyLightingToActivePark();
       return;
     }
+    if (celebrationState && celebrationState.active) {
+      resetCelebration();
+    }
     curStadiumId = resolvedId;
     const activeGrp = getOrBuildStadiumGroup(resolvedId);
     for (const k of Object.keys(stadiumGroups)) {
@@ -5906,6 +7106,8 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
     activeGrp.visible = true;
     fieldGroup.visible = resolvedId !== 'cage';
     fieldDefenders.grp.visible = resolvedId !== 'cage';
+    baserunner.root.visible = false;
+    throwBallMesh.visible = false;
     const st = stadiumSpecs[resolvedId] || stadiumSpecs.sdsu;
     applyLightingToActivePark();
 
@@ -6097,10 +7299,16 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
     }
 
     const pitchLoad = simState.phase === 'windup' ? smoothStep(0, 1, simState.t) * 0.28 : 0;
-    batter.torsoPivot.rotation.y = THREE.MathUtils.damp(batter.torsoPivot.rotation.y, hSign * (-0.2 - pitchLoad + swingRaw * 1.54), 18, dt);
-    batter.strideLegPivot.rotation.x = THREE.MathUtils.damp(batter.strideLegPivot.rotation.x, pitchLoad * 0.56 - swingRaw * 0.24, 16, dt);
-    batter.strideKneePivot.rotation.x = THREE.MathUtils.damp(batter.strideKneePivot.rotation.x, pitchLoad * 0.42 + 0.1, 16, dt);
-    batter.backKneePivot.rotation.x = THREE.MathUtils.damp(batter.backKneePivot.rotation.x, 0.16 + swingRaw * 0.22, 16, dt);
+    const hipLead = smoothStep(0.0, 0.72, swingRaw);
+    const torsoSep = smoothStep(0.14, 0.96, swingRaw);
+    batter.pelvisGroup.rotation.y = THREE.MathUtils.damp(batter.pelvisGroup.rotation.y, hSign * (-0.16 - pitchLoad * 0.85 + hipLead * 1.32), 22, dt);
+    batter.torsoPivot.rotation.y = THREE.MathUtils.damp(batter.torsoPivot.rotation.y, hSign * (-0.22 - pitchLoad + torsoSep * 1.56), 18, dt);
+    batter.root.position.z = THREE.MathUtils.damp(batter.root.position.z, 0.25 - pitchLoad * 0.22 - clamp(swingRaw * 2.2, 0, 1) * 0.14, 16, dt);
+    batter.backLeg.hip.rotation.y = THREE.MathUtils.damp(batter.backLeg.hip.rotation.y, hSign * (swingRaw * 0.62), 16, dt);
+    batter.strideLegPivot.rotation.x = THREE.MathUtils.damp(batter.strideLegPivot.rotation.x, -pitchLoad * 0.58 + swingRaw * 0.16, 16, dt);
+    const frontKneeFlex = swingRaw > 0.44 ? Math.max(0.04, 0.22 - (swingRaw - 0.44) * 0.32) : pitchLoad * 0.48 + 0.16;
+    batter.strideKneePivot.rotation.x = THREE.MathUtils.damp(batter.strideKneePivot.rotation.x, frontKneeFlex, 18, dt);
+    batter.backKneePivot.rotation.x = THREE.MathUtils.damp(batter.backKneePivot.rotation.x, 0.18 + swingRaw * 0.26, 16, dt);
 
     // Subtle MLB-The-Show-style Stance Bat Tracking following live PCI (pciLiveX, pciLiveY)
     const pciAimX = clamp(simState.pciLiveX || 0, -1.45, 1.45);
@@ -6165,16 +7373,35 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
       );
     }
 
-    const aimArmToTarget = (armPivot, elbowPivot, targetLocal, gripOffsetY, elbowPushZ) => {
+    const aimArmToTarget = (armPivot, elbowPivot, targetLocal, poleX, poleY, poleZ) => {
+      const L1 = 0.84;
+      const L2 = 0.82;
       _armVec.copy(targetLocal).sub(armPivot.position);
-      _armVec.y += gripOffsetY;
-      _armVec.z += elbowPushZ;
-      const reach = _armVec.length();
-      if (reach > 0.05) {
-        _armDir.copy(_armVec).multiplyScalar(1 / reach);
-        _armQuat.setFromUnitVectors(_batDown, _armDir);
-        armPivot.quaternion.copy(_armQuat);
-        elbowPivot.position.set(0, -Math.min(0.84, reach * 0.52), 0);
+      const rawDist = _armVec.length();
+      if (rawDist < 0.04) return;
+      const reach = clamp(rawDist, 0.24, L1 + L2 - 0.02);
+      _armDir.copy(_armVec).multiplyScalar(1 / rawDist);
+      const cosA = clamp((L1 * L1 + reach * reach - L2 * L2) / (2 * L1 * reach), -0.98, 0.98);
+      const along = L1 * cosA;
+      const perp = Math.sqrt(Math.max(0, L1 * L1 - along * along));
+      const dotP = poleX * _armDir.x + poleY * _armDir.y + poleZ * _armDir.z;
+      _elbowDir.set(poleX - _armDir.x * dotP, poleY - _armDir.y * dotP, poleZ - _armDir.z * dotP);
+      if (_elbowDir.lengthSq() < 1e-4) _elbowDir.set(0, 1, 0);
+      else _elbowDir.normalize();
+
+      _elbowLocal.copy(armPivot.position).addScaledVector(_armDir, along).addScaledVector(_elbowDir, perp);
+      _foreDir.copy(targetLocal).sub(_elbowLocal);
+      const foreLen = _foreDir.length();
+      _armDir.copy(_elbowLocal).sub(armPivot.position).normalize();
+      _armQuat.setFromUnitVectors(_batDown, _armDir);
+      armPivot.quaternion.copy(_armQuat);
+      elbowPivot.position.set(0, -L1, 0);
+      if (foreLen > 0.04) {
+        _foreDir.multiplyScalar(1 / foreLen);
+        _invArmQuat.copy(_armQuat).invert();
+        _foreDir.applyQuaternion(_invArmQuat).normalize();
+        elbowPivot.quaternion.setFromUnitVectors(_batDown, _foreDir);
+      } else {
         elbowPivot.quaternion.setFromUnitVectors(_batDown, _batDown);
       }
     };
@@ -6185,8 +7412,8 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
       _topHandReleaseTarget.y -= oneHandRelease * 0.45;
       _topHandReleaseTarget.z += oneHandRelease * 0.48;
     }
-    aimArmToTarget(batter.topArm, batter.topElbow, _topHandReleaseTarget, 0.1, 0.14);
-    aimArmToTarget(batter.bottomArm, batter.botElbow, _batHandsLocal, -0.1, -0.1);
+    aimArmToTarget(batter.topArm, batter.topElbow, _topHandReleaseTarget, 0.64 * hSign, 0.24, 0.72);
+    aimArmToTarget(batter.bottomArm, batter.botElbow, _batHandsLocal, -0.44 * hSign, -0.38, 0.62);
 
     // Connected Catcher Shoulder & Elbow Articulation (zero floating detached mitt!)
     if (simState.phase === 'pitch' && simState.pitchPos) {
@@ -6227,6 +7454,91 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
     const wMagFtS = Math.hypot(wDir.x || 0, wDir.y || 0);
     const windMph = wMagFtS / 1.46667;
     const nowSec = performance.now() * 0.001;
+
+    // Zero-GC Home Run Light Show, Sweeping Stadium Tower Beams, HR Videoboard Flash & 3D Fireworks
+    if (celebrationState.active) {
+      celebrationState.timer = Math.max(0, celebrationState.timer - dt);
+      celebrationState.lightShowTimer = Math.max(0, celebrationState.lightShowTimer - dt);
+      if (celebrationState.burstWave === 1 && celebrationState.timer <= 4.35) {
+        celebrationState.burstWave = 2;
+        launchFireworkWave(1);
+      } else if (celebrationState.burstWave === 2 && celebrationState.timer <= 3.55) {
+        celebrationState.burstWave = 3;
+        launchFireworkWave(2);
+      }
+
+      const nextFlash = Math.floor((5.2 - celebrationState.timer) / 0.38);
+      if (nextFlash !== celebrationState.flashStep) {
+        celebrationState.flashStep = nextFlash;
+        const cGrp = stadiumGroups[curStadiumId];
+        if (cGrp && cGrp.userData && cGrp.userData.boardMeta && typeof cGrp.userData.boardMeta.drawHomeRun === 'function') {
+          cGrp.userData.boardMeta.drawHomeRun(celebrationState.info, nextFlash % 2 === 0);
+        }
+      }
+
+      const cGrp = stadiumGroups[curStadiumId];
+      if (cGrp && cGrp.userData && cGrp.userData.lightGroup) {
+        const lg = cGrp.userData.lightGroup;
+        // Keep physical stadium light heads firmly aimed on the field (no robotic wobbling!)
+        if (Array.isArray(lg.userData.headGroups)) {
+          for (let li = 0; li < lg.userData.headGroups.length; li++) {
+            const hg = lg.userData.headGroups[li];
+            hg.headGrp.rotation.set(hg.baseRx, hg.baseRy, hg.baseRz);
+          }
+        }
+        const flashPhase = celebrationState.flashStep % 2 === 0;
+        const teamAccent = (celebrationState.info && celebrationState.info.accentHex) || '#38bdf8';
+        if (lg.userData.bulbMatEven) {
+          lg.userData.bulbMatEven.color.set(flashPhase ? '#fde047' : teamAccent);
+        }
+        if (lg.userData.bulbMatOdd) {
+          lg.userData.bulbMatOdd.color.set(flashPhase ? teamAccent : '#f8fafc');
+        }
+        if (lg.userData.glowHaloMat) {
+          lg.userData.glowHaloMat.color.set(flashPhase ? '#fde047' : teamAccent);
+          lg.userData.glowHaloMat.opacity = 0.36 + 0.24 * Math.abs(Math.sin(nowSec * 7.5));
+        }
+        if (Array.isArray(lg.userData.beamMats)) {
+          for (let bi = 0; bi < lg.userData.beamMats.length; bi++) {
+            const wave = 0.5 + 0.5 * Math.sin(nowSec * 7.2 + bi * 0.95);
+            lg.userData.beamMats[bi].color.set(flashPhase ? '#fef08a' : teamAccent);
+            lg.userData.beamMats[bi].opacity = 0.08 + 0.09 * wave;
+          }
+        }
+      }
+
+      let anyFwAlive = false;
+      for (let i = 0; i < FIREWORK_COUNT; i++) {
+        if (fwLife[i] > 0) {
+          anyFwAlive = true;
+          fwLife[i] -= dt;
+          fwPx[i] += fwVx[i] * dt;
+          fwPy[i] += fwVy[i] * dt;
+          fwPz[i] += fwVz[i] * dt;
+          fwVx[i] *= Math.exp(-1.1 * dt);
+          fwVz[i] *= Math.exp(-1.1 * dt);
+          fwVy[i] -= 26 * dt;
+          const fade = clamp(fwLife[i] / Math.max(0.1, fwMaxLife[i]), 0, 1);
+          const sc = fade * 1.35;
+          _fwDummy.position.set(fwPx[i], Math.max(0.5, fwPy[i]), fwPz[i]);
+          _fwDummy.scale.set(sc, sc, sc);
+          _fwDummy.updateMatrix();
+          fwMesh.setMatrixAt(i, _fwDummy.matrix);
+        } else {
+          _fwDummy.position.set(0, -100, 0);
+          _fwDummy.scale.set(0, 0, 0);
+          _fwDummy.updateMatrix();
+          fwMesh.setMatrixAt(i, _fwDummy.matrix);
+        }
+      }
+      fwMesh.instanceMatrix.needsUpdate = true;
+      fwMesh.visible = anyFwAlive;
+
+      if (celebrationState.timer <= 0) {
+        resetCelebration();
+      }
+    }
+
     // Flag extends along +X locally -> rotate Y by atan2(wDir.y, wDir.x) so it points strictly downwind in 3D world (X, -Z)!
     const wAngle = wMagFtS > 0.5 ? Math.atan2(wDir.y, wDir.x) : -0.35;
     const flutterSpeed = 4.2 + windMph * 0.85;
@@ -6239,38 +7551,282 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
       windFlags[i].scale.x = stretchX;
     }
 
-    // Zero-GC 3D Field Defenders (7 sculpted defenders track ball flight smoothly; hidden in indoor cage)
+    // Zero-GC 3D HitTrax Field Defenders, Baserunner & Ball Relay Throw
     const showFielders = curStadiumId !== 'cage';
+    const inFlight = simState.phase === 'flight' && simState.flightCur;
+    const fl = inFlight ? simState.flight : null;
+    const fp = fl && fl.fieldingPlay ? fl.fieldingPlay : null;
+    const playT = fl ? fl.playTime || 0 : 0;
+
     fieldDefenders.grp.visible = showFielders;
+
+    // 1. Live Baserunner Sprint (Home -> 1B -> 2B on extra-base hits/HRs)
+    if (showFielders && inFlight && fl && fl.fair && playT > 0.16) {
+      baserunner.root.visible = true;
+      const runElapsed = playT - 0.16;
+      const isExtraBase = Boolean(fl.isHr) || (fp && fp.playType === 'hit' && fp.throwTarget === '2B');
+      const maxPathFt = isExtraBase ? 180 : 102;
+      const distRan = Math.min(maxPathFt, runElapsed * 26.8);
+      let rx = 0;
+      let rz = 0;
+      let rYaw = Math.PI * 0.25;
+      if (distRan <= 90) {
+        const u = distRan / 90;
+        rx = 63.64 * u;
+        rz = -63.64 * u;
+        rYaw = Math.atan2(63.64, -63.64);
+      } else {
+        const u = clamp((distRan - 90) / 90, 0, 1);
+        rx = 63.64 * (1 - u);
+        rz = -63.64 - 63.64 * u;
+        rYaw = Math.atan2(-63.64, -63.64);
+      }
+      baserunner.root.position.set(rx, 0, rz);
+      baserunner.root.rotation.y = THREE.MathUtils.damp(baserunner.root.rotation.y, rYaw, 14.0, dt);
+      const isStillSprinting = distRan < maxPathFt - 0.6;
+      if (isStillSprinting) {
+        baserunner.stridePhase += dt * 15.5;
+        const rSw = Math.sin(baserunner.stridePhase);
+        baserunner.upper.rotation.x = THREE.MathUtils.damp(baserunner.upper.rotation.x, 0.28, 10, dt);
+        baserunner.lHip.rotation.x = -rSw * 0.72;
+        baserunner.rHip.rotation.x = rSw * 0.72;
+        baserunner.lKnee.rotation.x = 0.2 + Math.max(0, -rSw) * 0.72;
+        baserunner.rKnee.rotation.x = 0.2 + Math.max(0, rSw) * 0.72;
+        baserunner.lArm.rotation.x = rSw * 0.68;
+        baserunner.rArm.rotation.x = -rSw * 0.68;
+      } else {
+        baserunner.upper.rotation.x = THREE.MathUtils.damp(baserunner.upper.rotation.x, 0.06, 8, dt);
+        baserunner.lHip.rotation.x = THREE.MathUtils.damp(baserunner.lHip.rotation.x, 0.06, 8, dt);
+        baserunner.rHip.rotation.x = THREE.MathUtils.damp(baserunner.rHip.rotation.x, -0.06, 8, dt);
+        baserunner.lKnee.rotation.x = THREE.MathUtils.damp(baserunner.lKnee.rotation.x, 0.08, 8, dt);
+        baserunner.rKnee.rotation.x = THREE.MathUtils.damp(baserunner.rKnee.rotation.x, 0.08, 8, dt);
+        baserunner.lArm.rotation.x = THREE.MathUtils.damp(baserunner.lArm.rotation.x, 0.25, 8, dt);
+        baserunner.rArm.rotation.x = THREE.MathUtils.damp(baserunner.rArm.rotation.x, 0.25, 8, dt);
+      }
+    } else {
+      baserunner.root.visible = false;
+      baserunner.root.position.set(0, 0, 0);
+      baserunner.stridePhase = 0;
+    }
+
+    // 2. Visible Thrown Baseball Arc from Fielding Point to Bag Target (1B or 2B)
+    let isThrowingNow = false;
+    let ballPickedUp = false;
+    if (showFielders && inFlight && fp && fp.interceptPos && !fl.isHr && fp.playType !== 'foul') {
+      if (playT >= fp.interceptPos.t) {
+        ballPickedUp = true;
+      }
+      if (fp.throwTarget && fp.throwArrivalTime) {
+        const tRelease = fp.interceptPos.t + 0.16;
+        const tArrive = fp.throwArrivalTime;
+        if (playT >= tRelease && playT <= tArrive) {
+          isThrowingNow = true;
+          const u = clamp((playT - tRelease) / Math.max(0.18, tArrive - tRelease), 0, 1);
+          const sx = fp.interceptPos.x;
+          const sz = -fp.interceptPos.y;
+          const ex = fp.throwTarget === '2B' ? 0 : 63.64;
+          const ez = fp.throwTarget === '2B' ? -127.28 : -63.64;
+          const throwDist = Math.hypot(ex - sx, ez - sz);
+          const arcH = clamp(throwDist * 0.042, 2.2, 11.0);
+          throwBallMesh.visible = true;
+          throwBallMesh.position.set(
+            THREE.MathUtils.lerp(sx, ex, u),
+            THREE.MathUtils.lerp(4.1, 3.6, u) + Math.sin(u * Math.PI) * arcH,
+            THREE.MathUtils.lerp(sz, ez, u)
+          );
+          throwBallMesh.rotation.x -= dt * 38;
+          throwBallMesh.rotation.z += dt * 16;
+        }
+      }
+    }
+    if (!isThrowingNow) {
+      throwBallMesh.visible = false;
+    }
+
+    // 3. Field Defenders Pursuit, Interception, Throw Follow-Through & Bag Backup
     if (showFielders) {
       const defList = fieldDefenders.defenders;
-      const inFlight = simState.phase === 'flight' && simState.flightCur;
       const fxWorld = inFlight ? simState.flightCur.x : 0;
       const fzWorld = inFlight ? -simState.flightCur.y : 0;
-      const flEnd = simState.flight && simState.flight.points && simState.flight.points.length
-        ? simState.flight.points[simState.flight.points.length - 1]
+      const flEnd = fl && fl.points && fl.points.length
+        ? fl.points[fl.points.length - 1]
         : null;
-      const endXWorld = flEnd ? flEnd.x : fxWorld;
-      const endZWorld = flEnd ? -flEnd.y : fzWorld;
+      let endXWorld = flEnd ? flEnd.x : fxWorld;
+      let endZWorld = flEnd ? -flEnd.y : fzWorld;
+      let chaseX = endXWorld;
+      let chaseZ = endZWorld;
+      let isDeepOverFence = Boolean(fl && fl.isHr);
+      let bestIdx = -1;
+
+      if (inFlight) {
+        if (fp && fp.interceptPos) {
+          chaseX = fp.interceptPos.x;
+          chaseZ = -fp.interceptPos.y;
+          bestIdx = defList.findIndex((item) => item.id === fp.primaryRole);
+        } else {
+          const curSpec = stadiumSpecs[curStadiumId] || stadiumSpecs.sdsu;
+          const endPhi = Math.atan2(endXWorld, -endZWorld);
+          const rawEndDist = Math.hypot(endXWorld, endZWorld);
+          if (Math.abs(endPhi) <= 0.80 && curSpec && typeof curSpec.wallDist === 'function') {
+            const wallR = curSpec.wallDist(clamp(endPhi, -0.785, 0.785));
+            if (rawEndDist > wallR - 7) {
+              isDeepOverFence = rawEndDist > wallR + 2;
+              const clampR = Math.max(120, wallR - 7);
+              chaseX = Math.sin(endPhi) * clampR;
+              chaseZ = -Math.cos(endPhi) * clampR;
+            }
+          }
+          let bestDist = Infinity;
+          const preferOf = rawEndDist > 152;
+          for (let i = 0; i < defList.length; i++) {
+            if (preferOf && i < 4) continue;
+            const d = defList[i];
+            const dist = Math.hypot(chaseX - d.baseX, chaseZ - d.baseZ);
+            if (dist < bestDist) {
+              bestDist = dist;
+              bestIdx = i;
+            }
+          }
+        }
+        if (bestIdx < 0) bestIdx = 5;
+      }
+
       for (let i = 0; i < defList.length; i++) {
         const d = defList[i];
-        d.upper.rotation.y = Math.sin(nowSec * 1.45 + d.phase) * 0.04;
+        const isPrimary = inFlight && i === bestIdx;
+        d.lockRing.visible = isPrimary;
+        if (isPrimary) {
+          const pulse = 1.0 + Math.sin(nowSec * 8.5) * 0.12;
+          d.lockRing.scale.set(pulse, pulse, 1);
+        }
+
+        let targetX = d.baseX;
+        let targetZ = d.baseZ;
+        let maxSpeed = 14.5;
         if (inFlight) {
-          const targetYaw = Math.atan2(fxWorld - d.baseX, fzWorld - d.baseZ);
-          d.root.rotation.y = THREE.MathUtils.damp(d.root.rotation.y, targetYaw, 6.5, dt);
-          d.upper.rotation.x = THREE.MathUtils.damp(d.upper.rotation.x, 0.14, 6.5, dt);
-          // Outfielders (indices 4, 5, 6) & closest infielder subtly drift toward landing zone
-          const distToEnd = Math.hypot(endXWorld - d.baseX, endZWorld - d.baseZ);
-          if (i >= 4 && distToEnd < 165) {
-            const stepFrac = clamp(1 - distToEnd / 165, 0, 1) * 0.24;
-            d.root.position.x = THREE.MathUtils.damp(d.root.position.x, d.baseX + (endXWorld - d.baseX) * stepFrac, 3.2, dt);
-            d.root.position.z = THREE.MathUtils.damp(d.root.position.z, d.baseZ + (endZWorld - d.baseZ) * stepFrac, 3.2, dt);
+          if (isPrimary) {
+            targetX = chaseX;
+            targetZ = chaseZ;
+            const distRem = Math.hypot(targetX - d.root.position.x, targetZ - d.root.position.z);
+            if (fp && fp.interceptPos && fp.interceptPos.t > playT + 0.04) {
+              maxSpeed = clamp(distRem / Math.max(0.12, fp.interceptPos.t - playT), 16.0, 29.0);
+            } else {
+              maxSpeed = i >= 4 ? 27.0 : 24.5;
+            }
+          } else if (fp && fp.backupRoles && fp.backupRoles[d.id]) {
+            const bk = fp.backupRoles[d.id];
+            targetX = bk.x;
+            targetZ = -bk.y;
+            maxSpeed = 21.0;
+          } else {
+            const dToLanding = Math.hypot(chaseX - d.baseX, chaseZ - d.baseZ);
+            if (dToLanding < 185) {
+              const frac = i >= 4 ? 0.34 : 0.28;
+              targetX = d.baseX + (chaseX - d.baseX) * frac;
+              targetZ = d.baseZ + (chaseZ - d.baseZ) * frac;
+              maxSpeed = 16.5;
+            }
           }
+        }
+
+        const dx = targetX - d.root.position.x;
+        const dz = targetZ - d.root.position.z;
+        const distLeft = Math.hypot(dx, dz);
+        let speedNow = 0;
+        if (distLeft > 0.45) {
+          const step = Math.min(distLeft, maxSpeed * dt);
+          const invD = 1 / distLeft;
+          d.root.position.x += dx * invD * step;
+          d.root.position.z += dz * invD * step;
+          speedNow = step / Math.max(0.001, dt);
+        } else if (!inFlight) {
+          d.root.position.x = d.baseX;
+          d.root.position.z = d.baseZ;
+        }
+
+        let isCloseWallLeap = false;
+        let leapLift = 0;
+        if (isPrimary && inFlight && fl && distLeft < 9) {
+          const curSpec = stadiumSpecs[curStadiumId] || stadiumSpecs.sdsu;
+          const endPhi = Math.atan2(endXWorld, -endZWorld);
+          const rawEndDist = Math.hypot(endXWorld, endZWorld);
+          const wallR = curSpec && typeof curSpec.wallDist === 'function' ? curSpec.wallDist(clamp(endPhi, -0.785, 0.785)) : 380;
+          const remT = (fl.totalTime || 2) - playT;
+          if (rawEndDist > wallR - 14 && rawEndDist <= wallR + 6 && remT >= 0 && remT < 0.48) {
+            isCloseWallLeap = true;
+            leapLift = Math.sin(clamp(1 - remT / 0.48, 0, 1) * Math.PI) * 2.85;
+          }
+        }
+        d.root.position.y = THREE.MathUtils.damp(d.root.position.y, leapLift, 16.0, dt);
+
+        const isThrowPose =
+          isPrimary &&
+          inFlight &&
+          fp &&
+          fp.throwTarget &&
+          fp.interceptPos &&
+          playT >= fp.interceptPos.t &&
+          playT <= fp.interceptPos.t + 0.55;
+
+        const isMoving = speedNow > 2.0 && !isThrowPose;
+        if (isThrowPose) {
+          const ex = fp.throwTarget === '2B' ? 0 : 63.64;
+          const ez = fp.throwTarget === '2B' ? -127.28 : -63.64;
+          const throwYaw = Math.atan2(ex - d.root.position.x, ez - d.root.position.z);
+          d.root.rotation.y = THREE.MathUtils.damp(d.root.rotation.y, throwYaw, 18.0, dt);
+          const throwPhase = clamp((playT - fp.interceptPos.t) / 0.35, 0, 1);
+          const armSwing = throwPhase < 0.45 ? -2.2 : THREE.MathUtils.lerp(-2.2, 1.45, (throwPhase - 0.45) / 0.55);
+          d.upper.rotation.x = THREE.MathUtils.damp(d.upper.rotation.x, throwPhase < 0.45 ? -0.1 : 0.34, 16.0, dt);
+          d.lHip.rotation.x = THREE.MathUtils.damp(d.lHip.rotation.x, -0.35, 12.0, dt);
+          d.rHip.rotation.x = THREE.MathUtils.damp(d.rHip.rotation.x, 0.35, 12.0, dt);
+          d.lKnee.rotation.x = THREE.MathUtils.damp(d.lKnee.rotation.x, 0.25, 12.0, dt);
+          d.rKnee.rotation.x = THREE.MathUtils.damp(d.rKnee.rotation.x, 0.25, 12.0, dt);
+          d.gloveArm.rotation.x = THREE.MathUtils.damp(d.gloveArm.rotation.x, 0.55, 14.0, dt);
+          d.throwArm.rotation.x = THREE.MathUtils.damp(d.throwArm.rotation.x, armSwing, 20.0, dt);
+        } else if (isCloseWallLeap) {
+          d.upper.rotation.x = THREE.MathUtils.damp(d.upper.rotation.x, -0.18, 12.0, dt);
+          d.lHip.rotation.x = THREE.MathUtils.damp(d.lHip.rotation.x, 0.32, 12.0, dt);
+          d.rHip.rotation.x = THREE.MathUtils.damp(d.rHip.rotation.x, -0.24, 12.0, dt);
+          d.lKnee.rotation.x = THREE.MathUtils.damp(d.lKnee.rotation.x, -0.34, 12.0, dt);
+          d.rKnee.rotation.x = THREE.MathUtils.damp(d.rKnee.rotation.x, 0.42, 12.0, dt);
+          d.gloveArm.rotation.x = THREE.MathUtils.damp(d.gloveArm.rotation.x, -2.35, 16.0, dt);
+          d.throwArm.rotation.x = THREE.MathUtils.damp(d.throwArm.rotation.x, 0.48, 12.0, dt);
+        } else if (isMoving) {
+          d.stridePhase += dt * clamp(speedNow * 0.72, 7.5, 16.0);
+          const sw = Math.sin(d.stridePhase);
+          const runYaw = Math.atan2(dx, dz);
+          d.root.rotation.y = THREE.MathUtils.damp(d.root.rotation.y, runYaw, 11.0, dt);
+          d.upper.rotation.x = THREE.MathUtils.damp(d.upper.rotation.x, isPrimary ? 0.28 : 0.22, 9.0, dt);
+          d.upper.rotation.y = THREE.MathUtils.damp(d.upper.rotation.y, sw * 0.14, 12.0, dt);
+          d.lHip.rotation.x = -sw * 0.68;
+          d.rHip.rotation.x = sw * 0.68;
+          d.lKnee.rotation.x = 0.18 + Math.max(0, -sw) * 0.68;
+          d.rKnee.rotation.x = 0.18 + Math.max(0, sw) * 0.68;
+          const gloveLift = isPrimary && distLeft < 9 && !isDeepOverFence ? -0.92 : sw * 0.56 + 0.35;
+          d.gloveArm.rotation.x = THREE.MathUtils.damp(d.gloveArm.rotation.x, gloveLift, 11.0, dt);
+          d.throwArm.rotation.x = THREE.MathUtils.damp(d.throwArm.rotation.x, -sw * 0.56 + 0.35, 11.0, dt);
+        } else if (inFlight) {
+          const trackYaw = Math.atan2(fxWorld - d.root.position.x, fzWorld - d.root.position.z);
+          d.root.rotation.y = THREE.MathUtils.damp(d.root.rotation.y, trackYaw, 9.0, dt);
+          d.upper.rotation.x = THREE.MathUtils.damp(d.upper.rotation.x, isDeepOverFence ? -0.14 : 0.12, 7.5, dt);
+          d.upper.rotation.y = THREE.MathUtils.damp(d.upper.rotation.y, Math.sin(nowSec * 1.45 + d.phase) * 0.04, 8.0, dt);
+          d.lHip.rotation.x = THREE.MathUtils.damp(d.lHip.rotation.x, 0.24, 9.0, dt);
+          d.rHip.rotation.x = THREE.MathUtils.damp(d.rHip.rotation.x, 0.24, 9.0, dt);
+          d.lKnee.rotation.x = THREE.MathUtils.damp(d.lKnee.rotation.x, -0.22, 9.0, dt);
+          d.rKnee.rotation.x = THREE.MathUtils.damp(d.rKnee.rotation.x, -0.22, 9.0, dt);
+          const readyGlove = isPrimary && !isDeepOverFence ? -0.68 : 0.68;
+          d.gloveArm.rotation.x = THREE.MathUtils.damp(d.gloveArm.rotation.x, readyGlove, 9.0, dt);
+          d.throwArm.rotation.x = THREE.MathUtils.damp(d.throwArm.rotation.x, 0.62, 9.0, dt);
         } else {
-          d.root.rotation.y = THREE.MathUtils.damp(d.root.rotation.y, d.baseYaw, 5.0, dt);
-          d.upper.rotation.x = THREE.MathUtils.damp(d.upper.rotation.x, 0.26, 5.0, dt);
-          d.root.position.x = THREE.MathUtils.damp(d.root.position.x, d.baseX, 4.0, dt);
-          d.root.position.z = THREE.MathUtils.damp(d.root.position.z, d.baseZ, 4.0, dt);
+          d.root.rotation.y = THREE.MathUtils.damp(d.root.rotation.y, d.baseYaw, 6.0, dt);
+          d.upper.rotation.x = THREE.MathUtils.damp(d.upper.rotation.x, 0.26, 6.0, dt);
+          d.upper.rotation.y = THREE.MathUtils.damp(d.upper.rotation.y, Math.sin(nowSec * 1.45 + d.phase) * 0.04, 6.0, dt);
+          d.lHip.rotation.x = THREE.MathUtils.damp(d.lHip.rotation.x, 0.3, 8.0, dt);
+          d.rHip.rotation.x = THREE.MathUtils.damp(d.rHip.rotation.x, 0.3, 8.0, dt);
+          d.lKnee.rotation.x = THREE.MathUtils.damp(d.lKnee.rotation.x, -0.28, 8.0, dt);
+          d.rKnee.rotation.x = THREE.MathUtils.damp(d.rKnee.rotation.x, -0.28, 8.0, dt);
+          d.gloveArm.rotation.x = THREE.MathUtils.damp(d.gloveArm.rotation.x, 0.68, 8.0, dt);
+          d.throwArm.rotation.x = THREE.MathUtils.damp(d.throwArm.rotation.x, 0.62, 8.0, dt);
         }
       }
     }
@@ -6325,11 +7881,11 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
       const by = Math.max(0.32, cur.z);
       const bz = -cur.y;
 
-      const fl = simState.flight;
-      const spinRad = fl && fl.backspinRpm != null ? (fl.backspinRpm * 2 * Math.PI) / 60 : 210;
-      const sideRad = fl && fl.sidespinRpm != null ? (fl.sidespinRpm * 2 * Math.PI) / 60 : 0;
-      ballMesh.visible = true;
-      ballShadow.visible = true;
+      const flCur = simState.flight;
+      const spinRad = flCur && flCur.backspinRpm != null ? (flCur.backspinRpm * 2 * Math.PI) / 60 : 210;
+      const sideRad = flCur && flCur.sidespinRpm != null ? (flCur.sidespinRpm * 2 * Math.PI) / 60 : 0;
+      ballMesh.visible = !ballPickedUp;
+      ballShadow.visible = !ballPickedUp;
       ballMesh.position.set(bx, by, bz);
       ballMesh.rotation.x += dt * Math.max(-45, Math.min(45, spinRad * 0.18));
       ballMesh.rotation.y -= dt * Math.max(-25, Math.min(25, sideRad * 0.18));
@@ -6422,9 +7978,14 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
         _camTargetPos.set(17.5 * hSign, 6.2 + cur.z * 0.22, -2.5);
         _camTargetLook.set(cur.x * 0.55, Math.max(3, cur.z * 0.65), -Math.max(12, cur.y * 0.75));
       } else {
-        const chaseFactor = clamp(distOut / 220, 0, 1);
-        _camTargetPos.set(cur.x * 0.22, 14 + cur.z * 0.44 + chaseFactor * 16, 18 - distOut * 0.14);
-        _camTargetLook.set(followX, Math.max(8, followY * 0.82), Math.min(-35, followZ));
+        const chaseFactor = clamp(distOut / 195, 0, 1);
+        const chaseZ = THREE.MathUtils.lerp(18, Math.min(-28, bz + 82), chaseFactor);
+        _camTargetPos.set(
+          cur.x * 0.65,
+          19 + Math.max(0, cur.z) * 0.52 + chaseFactor * 18,
+          chaseZ
+        );
+        _camTargetLook.set(followX, Math.max(4, followY * 0.82), Math.min(-35, bz * 0.96));
       }
     } else if (simState.phase === 'flight' && simState.flightCur && !curFollowBall) {
       // LET IT FLY MODE: Hold the hitting camera steadily anchored at home plate & pan smoothly to watch the ball soar out!
@@ -6525,6 +8086,8 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
     setDeliveryMode,
     setCameraMode,
     setFollowBall,
+    triggerCelebration,
+    resetCelebration,
     getCameraInfo,
     resize,
     projectWorldToNorm,

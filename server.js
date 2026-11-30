@@ -1083,6 +1083,7 @@ app.post('/api/ai/jax', async (req, res) => {
     ? cleanHistory.map((h) => `${h.role}: ${h.text}`).join('\n')
     : '(First message in conversation)';
 
+  const isFollowUpTurn = cleanHistory.length > 0;
   const promptText = `You are Coach Jax — DiamondIQ's patient, encouraging, practical baseball coach built specifically to help BOTH complete beginners learning baseball AND experienced players fixing mechanical flaws (bat drag, casting, rolling over, lunging, infield glove stabbing, flat footwork, banana routes, crow hop throws, bat choice, timing, pitch recognition, or NCAA/MLB/HS stadium scouting). You have live Google Search grounding when needed for real MLB/college/HS rules, BBCOR bats, ballparks, or player questions.
 
 Player Context:
@@ -1093,6 +1094,8 @@ ${historyBlock}
 
 Player's Current Question:
 ${message}
+
+${isFollowUpTurn ? 'MULTI-TURN RULE: This is a follow-up turn. Directly answer what the player just asked while building on Recent Conversation and Live 3D Cage Setup — NEVER repeat Turn 1 phrasing verbatim.' : ''}
 
 Available DiamondIQ Short Drill Guides (choose 1–2 exact IDs if relevant):
 ${clinicCatalogText}
@@ -1123,35 +1126,19 @@ FOLLOW_UPS: 3 short clickable next questions separated by | (e.g. Give me a hard
   try {
     const sysInstruction =
       'You are Coach Jax at DiamondIQ, a warm, crystal-clear baseball hitting, fielding, rules, and gear coach. Use Google Search grounding when live facts, current bats, parks, or MLB rules help. Never fabricate URLs.';
-    const jaxAttempts = [
-      {
-        model: GEMINI_MODEL,
-        contents: promptText,
-        config: { systemInstruction: sysInstruction, tools: [{ googleSearch: {} }] }
-      },
-      {
-        model: GEMINI_MODEL,
-        contents: promptText,
-        config: { systemInstruction: sysInstruction }
-      },
-      {
-        model: GEMINI_FALLBACK_MODEL,
-        contents: promptText,
-        config: { systemInstruction: sysInstruction }
-      }
-    ];
-
     let response = null;
-    for (const attemptCfg of jaxAttempts) {
-      try {
-        response = await generateWithRetry(ai, attemptCfg, 16000);
-        if (response && response.text) break;
-      } catch (innerErr) {
-        const status = Number(innerErr && (innerErr.status || innerErr.statusCode)) || 0;
-        const msg = String(innerErr && innerErr.message ? innerErr.message : innerErr || '');
-        const authFatal = status === 401 || status === 403 || /API_KEY_INVALID|PERMISSION_DENIED/i.test(msg);
-        if (authFatal) break;
-      }
+    try {
+      response = await callWithTimeout(
+        ai,
+        {
+          model: GEMINI_MODEL,
+          contents: promptText,
+          config: { systemInstruction: sysInstruction, tools: [{ googleSearch: {} }] }
+        },
+        6500
+      );
+    } catch (innerErr) {
+      console.warn('Coach Jax fast Gemini attempt fell back locally:', innerErr && innerErr.message ? innerErr.message : innerErr);
     }
     if (!response || !response.text) {
       return res.json(localFallbackPayload());

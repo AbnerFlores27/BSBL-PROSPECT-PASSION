@@ -337,7 +337,10 @@
       if (/welcome to the diamond/.test(low)) return 'beginner';
       return 'general';
     };
-    const priorTopic = inferPriorTopic(lastJaxText);
+    const priorTopic = inferPriorTopic(lastJaxText) !== 'general'
+      ? inferPriorTopic(lastJaxText)
+      : inferPriorTopic(priorUserTexts.join(' '));
+    const priorStadiumId = matchStadiumMention(priorUserTexts.join(' ') + ' ' + lastJaxText.toLowerCase());
 
     let topicKey = 'general';
     let reply = '';
@@ -348,10 +351,19 @@
     let ytQuery = 'baseball hitting mechanics tee drills';
     let detectedStadiumId = matchStadiumMention(msgLow);
 
-    // Explicit interactive follow-up intents ("more drills", "why", "what next", "compare", "last hit")
-    const asksFollowUpDrills = /^(more\s+drills?|another\s+drill|next\s+drill|more\s+reps|more)$/.test(msgLow) || /(another drill|2 harder|more drills|extra drill)/.test(msgLow);
-    const asksWhy = /^(why\??|why does that happen|explain why)/.test(msgLow) || /^why\b/.test(msgLow);
-    const asksLastRep = /(last hit|last swing|current cage|analyze my|my setup|this rep)/.test(msgLow);
+    // Explicit interactive follow-up intents ("more drills", "why", "what next", "explain", "how", "compare", "last hit")
+    const hasExplicitNewTopic =
+      Boolean(detectedStadiumId) ||
+      /(bat drag|casting|roll over|rollover|lunge|infield|outfield|catcher|beginner|baum|icon|hype|catx2|bonesaber|metal 2|vandal|old hickory|voodoo|atlas|combat|victus)/.test(msgLow);
+    const asksFollowUpDrills =
+      /^(more\s+drills?|another\s+drill|next\s+drill|more\s+reps|more|what\s+next\??|next\??|first\s+drill|first\s+step|give\s+me\s+(one|a\s+drill)|drill\??|practice\s+plan)$/.test(msgLow) ||
+      /(another drill|2 harder|more drills|extra drill|walk me through|what should i do next|what else|tell me more)/.test(msgLow);
+    const asksWhy =
+      /^(why\??|why does that happen|explain(\s+that|\s+why)?\??|how\??|how do i fix( that| it)?\??|example\??)$/.test(msgLow) ||
+      /^why\b/.test(msgLow) ||
+      (!hasExplicitNewTopic && turnCount > 0 && /^(how do i|explain|tell me more|go deeper|break (that|it) down)/.test(msgLow));
+    const asksLastRep = /(last hit|last swing|current cage|analyze my|my setup|this rep|my launch angle|my exit velo)/.test(msgLow);
+    const asksParkBatFit = turnCount > 0 && /(which bat fits|best bat for|pick the best bat)/.test(msgLow);
 
     // 0A. Interactive Follow-up: "last hit" / "current cage setup"
     if (asksLastRep && cage && (cage.ev || cage.bat || cage.park)) {
@@ -395,7 +407,24 @@
         'Next Test: Switch Pitch Speed to Varsity or Mix and aim cleanly for the opposite gap.'
       ];
     }
-    // 0B. Interactive Follow-up: "more drills" / "another drill" based on prior conversation topic
+    // 0A-2. Follow-up bat recommendation anchored to prior stadium or cage park
+    else if (asksParkBatFit) {
+      const targetParkId = detectedStadiumId || priorStadiumId || 'sdsu';
+      const park = VALID_STADIUMS[targetParkId] || VALID_STADIUMS.sdsu;
+      const roomyPark = targetParkId === 'sdsu' || targetParkId === 'petco' || targetParkId === 'hs-poway' || targetParkId === 'hs-tp';
+      batId = roomyPark ? 'goods-2026' : targetParkId === 'cage' ? 'baum-gold' : 'easton-hype';
+      topicKey = 'bats';
+      detectedStadiumId = targetParkId;
+      clinicIds = ['rolling-over', 'casting'];
+      scenarioIds = ['launch-angle-exit-velo', 'xwoba-metrics'];
+      reply = `For ${park.name} (${park.dims}), pair your approach with ${VALID_BATS[batId]}: ${roomyPark ? 'its end-loaded mass helps carry gap drives past deep alleys without overswinging' : 'its crisp barrel whip lets you square inside fastballs cleanly to all fields'}. Keep your attack angle between +7° and +12° and test it immediately in the 3D Studio.`;
+      tips = [
+        `Target ${roomyPark ? '24°–29° Pull/Gap Carry' : '15°–24° Hard Line Drives'} into the alleys.`,
+        'Compare Smash Factor in Rapsodo between Goods \'26 and Easton Hype Fire.',
+        'Keep head behind front hip on Varsity/Pro fastballs.'
+      ];
+    }
+    // 0B. Interactive Follow-up: "more drills" / "what next" / "another drill" based on prior conversation topic
     else if (asksFollowUpDrills && turnCount > 0) {
       topicKey = priorTopic;
       if (priorTopic === 'bat-drag' || priorTopic === 'casting') {
@@ -420,6 +449,17 @@
           'Backhand Open-Hip Pick (8 reps): Stay down through the ball on forehand and backhand picks without raising your chin early.',
           'Cut-4 Callout Check: Point and vocalize the base target out loud on every throw.'
         ];
+      } else if (priorTopic === 'beginner') {
+        batId = 'combat-blue';
+        clinicIds = ['bat-drag', 'glove-stab'];
+        scenarioIds = ['force-vs-tag', 'launch-angle-exit-velo'];
+        reply =
+          'Great next step! For your first 10-minute tee progression, hit 5 firm middle-away balls focusing solely on watching the ball hit the fat barrel, then move to 5 soft-toss swings where your front heel lands softly before your hands start. Freeze your finish with two hands balanced over your front hip.';
+        tips = [
+          'Waist-High Middle Tee (5 reps): Keep feet shoulder-width and drive straight back toward the pitcher.',
+          'Heel-Plant Pause Flips (5 reps): Lift and land your front foot quietly before firing hips.',
+          '10-Rep Wall Pickups: Roll grounders smoothly out front with soft fingers toward your belly button.'
+        ];
       } else {
         batId = 'easton-hype';
         clinicIds = ['rolling-over', 'lunging'];
@@ -433,7 +473,7 @@
         ];
       }
     }
-    // 0C. Interactive Follow-up: "why" / deeper mechanical explanation
+    // 0C. Interactive Follow-up: "why" / "explain" / "how" -> deeper mechanical explanation
     else if (asksWhy && turnCount > 0) {
       topicKey = priorTopic;
       batId = 'marucci-catx2';

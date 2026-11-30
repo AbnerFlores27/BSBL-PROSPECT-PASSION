@@ -22,6 +22,7 @@
 </script>
 <script type="module" src="stadium3d.js"></script>
 <script src="physics.js" defer></script>
+<script src="jax-engine.js" defer></script>
 <script src="ui.js" defer></script>
 </head>
 <body>
@@ -131,6 +132,7 @@
           <button type="button" class="segmented-btn" data-studio="play" aria-pressed="false">Featured Play: Force vs. Tag</button>
         </div>
         <button type="button" id="studio-ask-jax-btn" class="btn btn-secondary btn-sm" data-open-jax data-jax-prompt="Analyze my current cage setup and give me 2 actionable swing cues.">Ask Coach Jax</button>
+        <button type="button" id="studio-present-btn" class="btn btn-secondary btn-sm" aria-pressed="false" title="Expand 3D Stadium & Telemetry for Classroom Projector">Present Mode</button>
       </div>
     </div>
 
@@ -261,6 +263,7 @@
             <div style="display:flex;flex-wrap:wrap;gap:0.45rem;align-items:center;">
               <button type="button" id="cage-swing-btn" class="btn btn-primary btn-sm">Throw Pitch</button>
               <button type="button" id="cage-demo-btn" class="btn btn-secondary btn-sm">Demo High HR</button>
+              <button type="button" id="cage-showcase-btn" class="btn btn-secondary btn-sm" aria-pressed="false">Showcase Derby</button>
               <button type="button" id="cage-track-btn" class="btn btn-secondary btn-sm" aria-pressed="true">Track Ball: On</button>
               <button type="button" id="cage-pci-mode-btn" class="btn btn-secondary btn-sm" aria-pressed="false">PCI: Manual</button>
               <button type="button" id="cage-sound-btn" class="btn btn-secondary btn-sm" aria-pressed="true">Sound: On</button>
@@ -324,6 +327,8 @@
               <div class="rapsodo-subval tabular-nums" id="rapsodo-carry">-- ft · .---</div>
             </div>
           </div>
+
+          <div id="hitlab-park-compare" class="park-compare-strip" aria-live="polite">Hit a fair ball to compare across 8 benchmark ballparks (Grossmont, Granite, Torrey Pines, SDSU, Petco, Coors, Fenway, Yankee).</div>
         </div>
 
         <div class="studio-lower-grid">

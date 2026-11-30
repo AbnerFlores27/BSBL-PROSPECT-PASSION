@@ -130,3 +130,34 @@ test('parseDelimitedJaxResponse validates internal clinic/bat/scenario IDs safel
   assert.equal(parsed.batId, 'baum-gold');
   assert.ok(parsed.scenarioTokens.includes('relay-throw'));
 });
+
+test('Multi-turn Coach Jax follow-ups ("what next", "explain", "more drills") carry prior context cleanly without stalling or repeating', () => {
+  const turn1 = Jax.buildLocalJaxResponse({
+    message: 'I keep rolling over pull-side grounders. How do I fix it cleanly?'
+  });
+  assert.ok(/topspin|palm-up/i.test(turn1.reply));
+
+  const turn2 = Jax.buildLocalJaxResponse({
+    message: 'explain why',
+    history: [
+      { role: 'user', text: 'I keep rolling over pull-side grounders. How do I fix it cleanly?' },
+      { role: 'jax', text: turn1.reply }
+    ]
+  });
+  assert.notEqual(turn2.reply, turn1.reply);
+  assert.ok(/kinetic chain|energy|backspin/i.test(turn2.reply));
+
+  const turn3 = Jax.buildLocalJaxResponse({
+    message: 'what next?',
+    history: [
+      { role: 'user', text: 'I keep rolling over pull-side grounders. How do I fix it cleanly?' },
+      { role: 'jax', text: turn1.reply },
+      { role: 'user', text: 'explain why' },
+      { role: 'jax', text: turn2.reply }
+    ]
+  });
+  assert.notEqual(turn3.reply, turn1.reply);
+  assert.notEqual(turn3.reply, turn2.reply);
+  assert.ok(turn3.actionableTips.length >= 2);
+});
+

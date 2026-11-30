@@ -3565,6 +3565,56 @@ textarea:focus {
   color: var(--text-primary);
 }
 
+.park-compare-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.65rem;
+  padding: 0.45rem 0.68rem;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: #101419;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: var(--text-secondary);
+}
+
+.park-compare-label {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-primary);
+}
+
+.park-compare-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  padding: 0.1rem 0.36rem;
+  border-radius: 4px;
+  background: rgba(148, 163, 184, 0.08);
+  color: var(--text-secondary);
+}
+
+.park-compare-item.is-hr {
+  background: rgba(14, 165, 233, 0.16);
+  color: #38bdf8;
+  font-weight: 700;
+}
+
+.park-compare-item.is-wall {
+  background: rgba(245, 158, 11, 0.14);
+  color: #fbbf24;
+  font-weight: 600;
+}
+
+.park-compare-count {
+  margin-left: auto;
+  font-weight: 700;
+  color: var(--accent);
+}
+
 /* Auth Pre-Session Focus Quiz & Instant Coach Tips */
 .auth-quiz-box {
   padding: 0.85rem 0.95rem;
@@ -4303,3 +4353,58 @@ textarea:focus {
     scroll-behavior: auto !important;
   }
 }
+
+/* Classroom Projector Present Mode for 3D Studio */
+body.is-present-mode {
+  overflow: hidden;
+}
+
+body.is-present-mode #gameday-studio {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  margin: 0;
+  padding: 0.65rem 1.25rem 0.9rem;
+  border-radius: 0;
+  background: var(--bg-canvas, #060b14);
+  overflow-y: auto;
+}
+
+body.is-present-mode .studio-topbar {
+  margin-bottom: 0.45rem;
+}
+
+body.is-present-mode .studio-topbar p,
+body.is-present-mode .studio-flow-bar {
+  display: none;
+}
+
+body.is-present-mode .studio-command-dock {
+  padding: 0.42rem 0.7rem;
+  gap: 0.32rem;
+  margin-bottom: 0.5rem;
+}
+
+body.is-present-mode .hitlab-stage--wide {
+  padding: 0.55rem 0.75rem;
+  gap: 0.45rem;
+}
+
+body.is-present-mode .hitlab-stage--wide .cage-canvas-wrap {
+  max-height: calc(100vh - 425px);
+  min-height: 290px;
+}
+
+#studio-present-btn[aria-pressed="true"],
+#cage-showcase-btn[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+body.is-present-mode .park-compare-strip {
+  padding: 0.34rem 0.6rem;
+  font-size: 0.74rem;
+}
+
+

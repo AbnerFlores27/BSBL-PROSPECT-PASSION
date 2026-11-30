@@ -122,11 +122,16 @@
       ];
     } else if (id === 'coors') {
       tiers = [
-        { startPhi: -0.78, endPhi: -0.21, dOff: 12, dSpan: 40, y0: 10.0, y1: 29.0, steps: 7, isSeat: true, isUpper: false, isSecondDeck: false },
-        { startPhi: -0.76, endPhi: -0.22, dOff: 55, dSpan: 36, y0: 35.0, y1: 56.0, steps: 6, isSeat: true, isUpper: true, isSecondDeck: true },
-        { startPhi: -0.17, endPhi: 0.17, dOff: 14, dSpan: 22, y0: 22.0, y1: 26.0, steps: 2, isSeat: false, isUpper: false, isSecondDeck: false },
+        // Coors Field LF lower & upper decks
+        { startPhi: -0.78, endPhi: -0.22, dOff: 12, dSpan: 40, y0: 10.0, y1: 29.0, steps: 7, isSeat: true, isUpper: false, isSecondDeck: false },
+        { startPhi: -0.76, endPhi: -0.23, dOff: 55, dSpan: 36, y0: 35.0, y1: 56.0, steps: 6, isSeat: true, isUpper: true, isSecondDeck: true },
+        // CF Tiered Rockpile Bleachers flanking the Centerfield Waterfall & Batter's Eye
+        { startPhi: -0.20, endPhi: -0.09, dOff: 18, dSpan: 46, y0: 14.0, y1: 36.0, steps: 6, isSeat: true, isUpper: false, isSecondDeck: false },
+        { startPhi: -0.085, endPhi: 0.085, dOff: 12, dSpan: 24, y0: 22.0, y1: 26.0, steps: 2, isSeat: false, isUpper: false, isSecondDeck: false },
+        { startPhi: 0.09, endPhi: 0.20, dOff: 18, dSpan: 46, y0: 14.0, y1: 36.0, steps: 6, isSeat: true, isUpper: false, isSecondDeck: false },
+        // RF Lower Deck + Famous "The Rooftop" Multi-Level Pavilion Deck
         { startPhi: 0.21, endPhi: 0.78, dOff: 12, dSpan: 40, y0: 10.0, y1: 29.0, steps: 7, isSeat: true, isUpper: false, isSecondDeck: false },
-        { startPhi: 0.22, endPhi: 0.76, dOff: 55, dSpan: 36, y0: 35.0, y1: 56.0, steps: 6, isSeat: true, isUpper: true, isSecondDeck: true }
+        { startPhi: 0.22, endPhi: 0.76, dOff: 54, dSpan: 40, y0: 35.0, y1: 54.0, steps: 5, isSeat: true, isUpper: true, isSecondDeck: true }
       ];
     } else if (id === 'oracle') {
       tiers = [
@@ -165,9 +170,9 @@
         { startPhi: 0.32, endPhi: 0.78, dOff: 10, dSpan: 34, y0: 8.0, y1: 20.0, steps: 5, isSeat: true }
       ];
     } else if (id === 'vandy') {
-      // Vanderbilt Hawkins Field: Iconic 35-ft Left-Field Monster Wall & Hawkins Videoboard, CF Batter's Eye, RCF Stands
+      // Vanderbilt Hawkins Field: Iconic 35-ft Left-Field Monster Wall & Hawkins Athletic Complex/Videoboard behind wall (no Monster rooftop seating)
       tiers = [
-        { startPhi: -0.78, endPhi: -0.28, dOff: 8, dSpan: 36, y0: 34.0, y1: 42.0, steps: 4, isSeat: true },
+        { startPhi: -0.78, endPhi: -0.28, dOff: 10, dSpan: 36, y0: 34.0, y1: 42.0, steps: 2, isSeat: false },
         { startPhi: -0.16, endPhi: 0.16, dOff: 12, dSpan: 18, y0: 24.0, y1: 28.0, steps: 2, isSeat: false },
         { startPhi: 0.24, endPhi: 0.78, dOff: 10, dSpan: 36, y0: 8.0, y1: 22.0, steps: 6, isSeat: true }
       ];
@@ -352,8 +357,8 @@
       if (rsp < 0.05) return { ax: 0, ay: 0, az: -32.174 };
       const spinMag = Math.hypot(cwx, cwz);
       const spinFactor = (0.12 * spinMag) / rsp;
-      const cd = 0.326 + 0.148 * Math.min(0.48, spinFactor);
-      const cl = spinFactor > 0.004 ? 0.94 / (2.36 + 0.42 / spinFactor) : 0;
+      const cd = 0.322 + 0.144 * Math.min(0.48, spinFactor);
+      const cl = spinFactor > 0.004 ? 0.945 / (2.35 + 0.42 / spinFactor) : 0;
       const drag = K * cd * rsp;
       const mag = spinMag > 0.1 ? (K * cl * rsp) / spinMag : 0;
       return {
@@ -367,8 +372,9 @@
       t += dt;
       if (Math.hypot(vx, vy, vz) < 1.0 && z <= 0.16) break;
       if (z <= 0.16 && Math.abs(vz) < 2.2 && step > 10) {
-        const onDirt = Math.hypot(x, y) < 135;
-        const friction = onDirt ? 1.15 : 1.62;
+        const horizCur = Math.hypot(x, y);
+        const onDirt = horizCur < 135;
+        const friction = isHr ? 5.2 : onDirt ? 1.15 : 1.48;
         vx *= Math.max(0, 1 - friction * dt);
         vy *= Math.max(0, 1 - friction * dt);
         vz = 0;
@@ -407,7 +413,12 @@
       }
       if (z <= 0.14 && vz < 0) {
         if (carryDist === null) carryDist = Math.round(horiz);
-        if (!isHr && Math.abs(vz) > 2.2) {
+        if (isHr) {
+          z = 0.14;
+          vz = 0;
+          vx *= 0.28;
+          vy *= 0.28;
+        } else if (Math.abs(vz) > 2.2) {
           z = 0.16;
           const onDirt = horiz < 135;
           vz = Math.abs(vz) * (onDirt ? 0.5 : 0.38);
@@ -492,8 +503,8 @@
       if (rsp < 0.05) return { ax: 0, ay: 0, az: -32.174 };
       const spinMag = Math.hypot(cwx, cwz);
       const spinFactor = (0.12 * spinMag) / rsp;
-      const cd = 0.326 + 0.148 * Math.min(0.48, spinFactor);
-      const cl = spinFactor > 0.004 ? 0.94 / (2.36 + 0.42 / spinFactor) : 0;
+      const cd = 0.322 + 0.144 * Math.min(0.48, spinFactor);
+      const cl = spinFactor > 0.004 ? 0.945 / (2.35 + 0.42 / spinFactor) : 0;
       const drag = K * cd * rsp;
       const mag = spinMag > 0.1 ? (K * cl * rsp) / spinMag : 0;
       return {
@@ -515,8 +526,8 @@
       if (z <= 0.16 && Math.abs(vz) < 2.2 && step > 10) {
         const horizCur = Math.hypot(x, y);
         const onDirt = horizCur < 135;
-        // Realistic rolling friction: faster balls cover more ground before coming to rest
-        const friction = onDirt ? 1.15 : 1.62;
+        // True infield/outfield roll vs rapid outer-parkland stop on cleared HRs so reported HR distance tracks true air carry
+        const friction = isHr ? 4.6 : onDirt ? 1.15 : 1.48;
         vx *= Math.max(0, 1 - friction * dt);
         vy *= Math.max(0, 1 - friction * dt);
         vz = 0;
@@ -600,27 +611,31 @@
       const horiz = Math.hypot(x, y);
       const curPhi = Math.atan2(x, Math.max(1, y));
 
-      if (!isCage && fair && !isHr && !wallHit && Math.abs(curPhi) <= 0.785) {
+      if (!isCage && fair && !isHr && Math.abs(curPhi) <= 0.785) {
         const wDist = st.wallDist(curPhi);
         const wH = st.wallHeight(curPhi);
         if (horiz >= wDist) {
-          if (z > wH) {
+          if (z > wH && groundBounces === 0 && !wallHit) {
             isHr = true;
             fenceClearTime = t;
-          } else {
-            wallHit = true;
-            wallHitTime = t;
-            if (carryDist === null) carryDist = Math.round(horiz);
+          } else if (z <= wH) {
+            if (groundBounces === 0 && !wallHit) {
+              wallHit = true;
+              wallHitTime = t;
+              if (carryDist === null) carryDist = Math.round(horiz);
+            }
             const nx = -x / Math.max(1, horiz);
             const ny = -y / Math.max(1, horiz);
             const vn = vx * nx + vy * ny;
             if (vn < 0) {
-              vx -= 1.48 * vn * nx;
-              vy -= 1.48 * vn * ny;
+              const bounceCoef = groundBounces === 0 ? 1.48 : 1.32;
+              vx -= bounceCoef * vn * nx;
+              vy -= bounceCoef * vn * ny;
             }
-            vx *= 0.82;
-            vy *= 0.82;
-            vz = Math.max(2, vz * 0.52);
+            const damp = groundBounces === 0 ? 0.82 : 0.45;
+            vx *= damp;
+            vy *= damp;
+            if (groundBounces === 0) vz = Math.max(2, vz * 0.52);
           }
         }
       }
@@ -643,11 +658,11 @@
             seatBounce2Time = t;
           }
           seatBounces++;
-          if (Math.abs(vz) > 5.0 && seatBounces < 3) {
-            vz = Math.abs(vz) * 0.42;
-            vx *= 0.56;
-            vy *= 0.56;
-            z += 0.25;
+          if (Math.abs(vz) > 5.2 && seatBounces < 3) {
+            vz = Math.abs(vz) * 0.34;
+            vx *= 0.38;
+            vy *= 0.38;
+            z += 0.28;
             points.push({ x, y, z, t });
           } else {
             points.push({ x, y, z, t });
@@ -656,7 +671,7 @@
         }
       }
 
-      // Realistic ground bounce & roll (never stops bouncing early due to arbitrary point limit!)
+      // Realistic ground bounce & roll (beyond-fence HR balls bounce cleanly & settle near true landing carry)
       if (z <= 0.14 && vz < 0) {
         if (hangTime === null) hangTime = t;
         if (carryDist === null) carryDist = Math.round(horiz);
@@ -664,11 +679,12 @@
           z = 0.16;
           groundBounces++;
           const onDirt = horiz < 135;
-          const eVert = onDirt ? 0.5 : 0.38;
+          const eVert = isHr ? 0.25 : onDirt ? 0.5 : 0.38;
           vz = Math.abs(vz) * eVert;
           const spinKick = backspinRpm < -200 ? 1.03 : backspinRpm > 1600 ? 0.76 : 0.88;
-          vx *= (onDirt ? 0.86 : 0.78) * spinKick;
-          vy *= (onDirt ? 0.86 : 0.78) * spinKick;
+          const hDamp = isHr ? 0.38 : (onDirt ? 0.86 : 0.78) * spinKick;
+          vx *= hDamp;
+          vy *= hDamp;
           wx *= 0.38;
           wz *= 0.42;
         } else {
@@ -717,8 +733,8 @@
         if (csp < 0.5) break;
         const spinM = Math.hypot(cwx, cwz);
         const sFac = (0.12 * spinM) / csp;
-        const cCd = 0.326 + 0.148 * Math.min(0.48, sFac);
-        const cCl = sFac > 0.004 ? 0.94 / (2.36 + 0.42 / sFac) : 0;
+        const cCd = 0.322 + 0.144 * Math.min(0.48, sFac);
+        const cCl = sFac > 0.004 ? 0.945 / (2.35 + 0.42 / sFac) : 0;
         const cDr = K * cCd * csp;
         const cMg = spinM > 0.1 ? (K * cCl * csp) / spinM : 0;
         cvx += (-cDr * cvx + cMg * (-cwz * cvy)) * cDt;
@@ -1240,28 +1256,30 @@
         sample = impulse * 1.25 + popBody * compBodyGain + midCrack * compCrackGain + hiCrack * (isEastonHype ? 2.45 : 1.7) + airTail + shellRes;
       } else if (isWood) {
         if (isEndcap) {
-          const capWoodPop = bpPop(raw2) * Math.exp(-t * 145) * 1.55;
-          sample = impulse + capWoodPop + midCrack * 2.45 + hiCrack * 2.25 + airTail;
+          const capWoodPop = bpPop(raw2) * Math.exp(-t * 155) * 1.62;
+          sample = impulse * 1.15 + capWoodPop + midCrack * 2.55 + hiCrack * 2.35 + airTail;
         } else if (isBaum) {
-          // BAUM BAT GOLD: Signature punchy PermaWood barrel "POP" + crisp maple crack (hoisted biquad!)
-          p0 += 485 * (1 + 0.22 * Math.exp(-t * 420)) * twopiOverSr;
-          p1 += 242 * twopiOverSr;
+          // BAUM BAT GOLD: Signature punchy PermaWood barrel "POP" + tight maple crack
+          p0 += 472 * (1 + 0.24 * Math.exp(-t * 460)) * twopiOverSr;
+          p1 += 236 * twopiOverSr;
           const barrelPop =
-            Math.sin(p0) * Math.exp(-t * 132) * 0.54 +
-            Math.sin(p1) * Math.exp(-t * 106) * 0.36 +
-            bpBaumCavity(raw) * Math.exp(-t * 86) * 1.25;
-          sample = impulse * 1.32 + popBody * 2.65 + midCrack * 2.85 + hiCrack * 2.45 + airTail + barrelPop;
+            Math.sin(p0) * Math.exp(-t * 145) * 0.50 +
+            Math.sin(p1) * Math.exp(-t * 116) * 0.34 +
+            bpBaumCavity(raw) * Math.exp(-t * 94) * 1.32;
+          const seamSnap = t < 0.0022 ? Math.sin(2 * Math.PI * 1950 * t) * Math.exp(-t * 520) * 0.32 : 0;
+          sample = impulse * 1.44 + popBody * 2.68 + midCrack * 3.05 + hiCrack * 2.65 + airTail + barrelPop + seamSnap;
         } else if (isOldHickory) {
-          // OLD HICKORY J143M: Dense heavy-wall hard-maple shotgun crack
-          p0 += 322 * (1 + 0.14 * Math.exp(-t * 390)) * twopiOverSr;
-          p1 += 645 * twopiOverSr;
-          const dryCrack = Math.sin(p0) * Math.exp(-t * 142) * 0.42 + Math.sin(p1) * Math.exp(-t * 185) * 0.22;
-          sample = impulse * 1.3 + popBody * 1.9 + midCrack * 3.35 + hiCrack * 2.85 + airTail + dryCrack;
+          // OLD HICKORY J143M: Dense heavy-wall hard-maple shotgun crack + dry wood grain snap
+          p0 += 318 * (1 + 0.16 * Math.exp(-t * 420)) * twopiOverSr;
+          p1 += 638 * twopiOverSr;
+          const dryCrack = Math.sin(p0) * Math.exp(-t * 154) * 0.42 + Math.sin(p1) * Math.exp(-t * 196) * 0.24;
+          const grainPop = t < 0.0028 ? Math.sin(2 * Math.PI * 1760 * t) * Math.exp(-t * 500) * 0.34 : 0;
+          sample = impulse * 1.45 + popBody * 1.98 + midCrack * 3.65 + hiCrack * 3.05 + airTail + dryCrack + grainPop;
         } else {
-          // VICTUS V243 & LS PRIME C271: Dense solid pro maple shotgun crack
-          p0 += (isVictusWood ? 340 : 395) * (1 + 0.16 * Math.exp(-t * 380)) * twopiOverSr;
-          const mapleThud = Math.sin(p0) * Math.exp(-t * 135) * 0.38;
-          sample = impulse * 1.22 + popBody * 2.05 + midCrack * 3.1 + hiCrack * 2.65 + airTail + mapleThud;
+          // VICTUS V243 & LS PRIME C271: Crisp stadium pro maple shotgun crack with fast cowhide snap
+          p0 += (isVictusWood ? 336 : 392) * (1 + 0.18 * Math.exp(-t * 420)) * twopiOverSr;
+          const mapleThud = Math.sin(p0) * Math.exp(-t * 146) * 0.38 + (t < 0.0032 ? Math.sin(2 * Math.PI * 1620 * t) * Math.exp(-t * 480) * 0.32 : 0);
+          sample = impulse * 1.38 + popBody * 2.15 + midCrack * 3.45 + hiCrack * 2.95 + airTail + mapleThud;
         }
       } else {
         // METALLIC BBCOR ALLOYS & HYBRIDS: Multi-mode barrel ovaling ping + crisp cowhide crack
@@ -1368,12 +1386,12 @@
         const vandalCapKnock = isVandal ? bpVandalCarbonCap(raw) * Math.exp(-t * 105) * 1.35 : 0;
         const alloyPing = envAttack * ampScale * (ovalPrimary + hoopHarmonic + shellThump + alloyNoiseExc + vandalCapKnock);
         const crackMix =
-          impulse * 0.96 +
-          popBody * (isVandal ? 1.72 : isOnePc ? 1.38 : 1.12) +
-          midCrack * (isVandal ? 2.15 : 1.78) +
-          hiCrack * 1.85 +
+          impulse * 1.12 +
+          popBody * (isVandal ? 1.82 : isOnePc ? 1.48 : 1.18) +
+          midCrack * (isVandal ? 2.28 : 1.92) +
+          hiCrack * 1.96 +
           airTail;
-        sample = crackMix * 0.64 + alloyPing;
+        sample = crackMix * 0.68 + alloyPing * 0.96;
       }
 
       ch[i] = sample;
@@ -1392,10 +1410,369 @@
     return ch;
   }
 
+  function compareShotAcrossParks(flightResult, parks = []) {
+    const list = Array.isArray(parks) ? parks.filter((p) => p && p.id !== 'cage') : [];
+    if (!flightResult || list.length === 0) {
+      return { clearedCount: 0, totalCount: list.length, verdicts: [], summaryText: '' };
+    }
+    const pts = Array.isArray(flightResult.points) ? flightResult.points : [];
+    const sprayRad = ((Number(flightResult.sprayDeg) || 0) * Math.PI) / 180;
+    const clampedPhi = Math.max(-0.785, Math.min(0.785, sprayRad));
+    const isFair = flightResult.fair !== false && Math.abs(sprayRad) <= 0.786;
+
+    const verdicts = list.map((pk) => {
+      const label = pk.shortName || pk.name || pk.id;
+      const wDist = typeof pk.wallDist === 'function' ? pk.wallDist(clampedPhi) : 330;
+      const wHeight = typeof pk.wallHeight === 'function' ? pk.wallHeight(clampedPhi) : 8;
+
+      if (!isFair) {
+        return {
+          id: pk.id,
+          shortName: label,
+          wallDist: Math.round(wDist),
+          wallHeight: Math.round(wHeight),
+          cleared: false,
+          status: 'FOUL',
+          marginFt: 0
+        };
+      }
+
+      // Inspect airborne 120Hz points prior to ground bounce to see height at wall distance
+      let zAtWall = null;
+      let maxHorizBeforeGround = 0;
+      for (let i = 0; i < pts.length; i++) {
+        const pt = pts[i];
+        const r = Math.hypot(pt.x, pt.y);
+        if (r > maxHorizBeforeGround) maxHorizBeforeGround = r;
+        if (i > 0 && r >= wDist) {
+          const prev = pts[i - 1];
+          const prevR = Math.hypot(prev.x, prev.y);
+          const denom = Math.max(0.001, r - prevR);
+          const alpha = Math.max(0, Math.min(1, (wDist - prevR) / denom));
+          zAtWall = prev.z + (pt.z - prev.z) * alpha;
+          break;
+        }
+        // Stop tracking if ball already hit ground short of wall
+        if (i > 4 && pt.z <= 0.12 && pts[i - 1].z <= 0.2) break;
+      }
+
+      if (zAtWall == null && pts.length === 0) {
+        const carry = Number(flightResult.carryDist || flightResult.dist || 0);
+        const apex = Number(flightResult.apex || 40);
+        if (carry >= wDist && wDist > 0) {
+          const u = wDist / carry;
+          zAtWall = Math.max(0, 4 * apex * u * (1 - u));
+        }
+        maxHorizBeforeGround = carry;
+      }
+
+      if (zAtWall != null && zAtWall > wHeight) {
+        return {
+          id: pk.id,
+          shortName: label,
+          wallDist: Math.round(wDist),
+          wallHeight: Math.round(wHeight),
+          cleared: true,
+          status: 'HR',
+          marginFt: Math.round(zAtWall - wHeight)
+        };
+      }
+      if (zAtWall != null) {
+        return {
+          id: pk.id,
+          shortName: label,
+          wallDist: Math.round(wDist),
+          wallHeight: Math.round(wHeight),
+          cleared: false,
+          status: 'WALL',
+          marginFt: Math.round(zAtWall - wHeight)
+        };
+      }
+      return {
+        id: pk.id,
+        shortName: label,
+        wallDist: Math.round(wDist),
+        wallHeight: Math.round(wHeight),
+        cleared: false,
+        status: 'IN',
+        marginFt: Math.round(maxHorizBeforeGround - wDist)
+      };
+    });
+
+    const clearedCount = verdicts.filter((v) => v.cleared).length;
+    const summaryText = verdicts
+      .map((v) => `${v.shortName}: ${v.status}`)
+      .join(' · ');
+
+    return {
+      clearedCount,
+      totalCount: verdicts.length,
+      verdicts,
+      summaryText
+    };
+  }
+
+  // Live HitTrax-style Fielder Pursuit, Interception, Throw Target & Bag Coverage Solver
+  function computeFieldingPlay(flightResult, stadium) {
+    const fl = flightResult || {};
+    const st = stadium || {};
+    const pts = Array.isArray(fl.points) ? fl.points : [];
+    const sprayDeg = Number(fl.sprayDeg) || 0;
+    const isFair = fl.fair !== false;
+
+    const DEFENDERS = [
+      { role: '1B', x: 74, y: 92, speed: 23.0, react: 0.24, reach: 5.0, isOutfield: false },
+      { role: '2B', x: 34, y: 146, speed: 24.8, react: 0.26, reach: 5.2, isOutfield: false },
+      { role: 'SS', x: -34, y: 146, speed: 25.6, react: 0.26, reach: 5.4, isOutfield: false },
+      { role: '3B', x: -74, y: 92, speed: 23.5, react: 0.24, reach: 5.0, isOutfield: false },
+      { role: 'LF', x: -146, y: 248, speed: 26.2, react: 0.36, reach: 6.4, isOutfield: true },
+      { role: 'CF', x: 0, y: 304, speed: 27.4, react: 0.36, reach: 6.8, isOutfield: true },
+      { role: 'RF', x: 146, y: 248, speed: 26.2, react: 0.36, reach: 6.4, isOutfield: true }
+    ];
+
+    function clampInsideWall(px, py) {
+      if (typeof st.wallDist !== 'function') return { x: px, y: py };
+      const r = Math.hypot(px, py);
+      if (r < 40) return { x: px, y: py };
+      const phi = clamp(Math.atan2(px, Math.max(1, py)), -0.785, 0.785);
+      const maxR = Math.max(40, st.wallDist(phi) - 6);
+      if (r <= maxR) return { x: px, y: py };
+      const s = maxR / r;
+      return { x: px * s, y: py * s };
+    }
+
+    function buildBackupTargets(primaryRole, intercept) {
+      const backups = {};
+      const bag1B = { x: 63.64, y: 63.64 };
+      const bag2B = { x: 0, y: 127.28 };
+      const ix = intercept ? intercept.x : 0;
+      const iy = intercept ? intercept.y : 200;
+      backups['1B'] = primaryRole === '1B' ? { x: 74, y: 92 } : bag1B;
+      if (primaryRole === '1B') backups['2B'] = bag1B;
+      else if (primaryRole === '2B') backups['SS'] = bag2B;
+      else if (primaryRole === 'SS') backups['2B'] = bag2B;
+      else backups[ix < 0 ? 'SS' : '2B'] = bag2B;
+
+      // Outfielders shift proportionally toward play direction or back up behind
+      DEFENDERS.forEach((d) => {
+        if (d.role === primaryRole || backups[d.role]) return;
+        if (d.isOutfield) {
+          const shiftX = d.x + (ix - d.x) * 0.35;
+          const shiftY = d.y + (iy - d.y) * 0.25;
+          backups[d.role] = clampInsideWall(shiftX, shiftY);
+        } else {
+          backups[d.role] = { x: d.x + (ix - d.x) * 0.14, y: d.y + (iy - d.y) * 0.14 };
+        }
+      });
+      return backups;
+    }
+
+    if (st.id === 'cage' || pts.length === 0) {
+      return {
+        playType: 'cage',
+        fair: isFair,
+        outcome: fl.outcome || 'Ball In Play',
+        color: fl.color || '#38bdf8',
+        primaryRole: 'CF',
+        interceptPos: null,
+        throwTarget: null,
+        throwArrivalTime: null,
+        backupRoles: buildBackupTargets(null, null)
+      };
+    }
+
+    // Foul ball: corner infielder takes a quick glance step toward the foul line
+    if (!isFair) {
+      const corner = sprayDeg < 0 ? DEFENDERS[3] : DEFENDERS[0];
+      const stepPos = {
+        x: corner.x + Math.sign(sprayDeg || 1) * 16,
+        y: Math.max(24, corner.y - 18),
+        z: 0.2,
+        t: 0.95
+      };
+      return {
+        playType: 'foul',
+        fair: false,
+        outcome: 'Foul Ball',
+        color: '#fbbf24',
+        primaryRole: corner.role,
+        interceptPos: stepPos,
+        throwTarget: null,
+        throwArrivalTime: null,
+        backupRoles: buildBackupTargets(corner.role, stepPos)
+      };
+    }
+
+    // Home run: nearest outfielder sprints to warning track inside wall and watches it leave
+    if (fl.isHr) {
+      const phi = clamp((sprayDeg * Math.PI) / 180, -0.785, 0.785);
+      const wDist = typeof st.wallDist === 'function' ? st.wallDist(phi) : 380;
+      const trackR = Math.max(180, wDist - 6);
+      const targetPos = {
+        x: Math.sin(phi) * trackR,
+        y: Math.cos(phi) * trackR,
+        z: 0.5,
+        t: Math.max(1.2, fl.hangTime || 3.4)
+      };
+      const ofRole = sprayDeg < -14 ? 'LF' : sprayDeg > 14 ? 'RF' : 'CF';
+      return {
+        playType: 'homerun',
+        fair: true,
+        outcome: fl.outcome || 'HOME RUN!',
+        color: fl.color || '#38bdf8',
+        primaryRole: ofRole,
+        interceptPos: targetPos,
+        throwTarget: null,
+        throwArrivalTime: null,
+        backupRoles: buildBackupTargets(ofRole, targetPos)
+      };
+    }
+
+    // Scan trajectory for first ground contact (or wall carom)
+    let firstBounceIdx = pts.length;
+    for (let i = 3; i < pts.length; i++) {
+      if (pts[i].z <= 0.34 || (fl.wallHitTime && pts[i].t >= fl.wallHitTime)) {
+        firstBounceIdx = i;
+        break;
+      }
+    }
+
+    // 1. Air Catch Check: can any defender arrive before first ground bounce or wall strike with catchable height?
+    for (let i = 4; i < firstBounceIdx; i++) {
+      const pt = pts[i];
+      if (fl.wallHitTime && pt.t >= fl.wallHitTime) break;
+        const ptHoriz = Math.hypot(pt.x, pt.y);
+        if (ptHoriz < 24) continue;
+        for (let dIdx = 0; dIdx < DEFENDERS.length; dIdx++) {
+          const def = DEFENDERS[dIdx];
+          if (!def.isOutfield && ptHoriz > 205) continue;
+          if (def.isOutfield && ptHoriz < 135) continue;
+          const maxCatchZ = def.isOutfield ? 7.6 : 7.0;
+          if (pt.z < 0.45 || pt.z > maxCatchZ) continue;
+          const effReach = pt.z > 6.2 ? def.reach * 0.42 : def.reach * 0.84;
+          const runDist = Math.hypot(pt.x - def.x, pt.y - def.y);
+          const travelAllowed = Math.max(0, pt.t - def.react) * def.speed;
+          if (travelAllowed + effReach >= runDist) {
+            const clampedPt = clampInsideWall(pt.x, pt.y);
+            const catchPos = { x: clampedPt.x, y: clampedPt.y, z: pt.z, t: pt.t };
+            const la = Number(fl.launchAngle) || 20;
+            const outLabel = la > 40 && ptHoriz < 220 ? 'Infield Pop-Up' : la < 19 ? 'Line Out' : 'Fly Out';
+            const throwTarget = ptHoriz >= 170 ? '2B' : null;
+            return {
+              playType: 'catch',
+              fair: true,
+              caughtInAir: true,
+              outcome: outLabel,
+              color: la > 40 && ptHoriz < 220 ? '#f87171' : '#fbbf24',
+              primaryRole: def.role,
+              interceptPos: catchPos,
+              throwTarget,
+              throwArrivalTime: throwTarget ? catchPos.t + 0.45 + Math.hypot(catchPos.x, catchPos.y - 127.28) / 112 : null,
+              backupRoles: buildBackupTargets(def.role, catchPos)
+            };
+          }
+        }
+    }
+
+    // 2. Grounder / Liner / Off-Wall Carom Pickup Check
+    let pickupDef = DEFENDERS[5];
+    let pickupPt = null;
+    const scanStart = Math.min(pts.length - 1, Math.max(2, firstBounceIdx));
+    for (let i = scanStart; i < pts.length; i++) {
+      const pt = pts[i];
+      if (pt.z > 4.8) continue;
+      const clampedPt = clampInsideWall(pt.x, pt.y);
+      const ptR = Math.hypot(clampedPt.x, clampedPt.y);
+      for (let dIdx = 0; dIdx < DEFENDERS.length; dIdx++) {
+        const def = DEFENDERS[dIdx];
+        if (!def.isOutfield && ptR > 192) continue;
+        const runDist = Math.hypot(clampedPt.x - def.x, clampedPt.y - def.y);
+        const travelAllowed = Math.max(0, pt.t - def.react) * def.speed;
+        if (travelAllowed + def.reach * 0.75 >= runDist) {
+          pickupDef = def;
+          pickupPt = { x: clampedPt.x, y: clampedPt.y, z: pt.z, t: pt.t };
+          break;
+        }
+      }
+      if (pickupPt) break;
+    }
+
+    if (!pickupPt) {
+      const last = pts[pts.length - 1];
+      const clampedLast = clampInsideWall(last.x, last.y);
+      let bestDef = DEFENDERS[5];
+      let bestT = Infinity;
+      for (let dIdx = 0; dIdx < DEFENDERS.length; dIdx++) {
+        const def = DEFENDERS[dIdx];
+        const runT = def.react + Math.hypot(clampedLast.x - def.x, clampedLast.y - def.y) / def.speed;
+        if (runT < bestT) {
+          bestT = runT;
+          bestDef = def;
+        }
+      }
+      pickupDef = bestDef;
+      pickupPt = {
+        x: clampedLast.x,
+        y: clampedLast.y,
+        z: last.z,
+        t: Math.max(last.t, bestT)
+      };
+    }
+
+    const pickupR = Math.hypot(pickupPt.x, pickupPt.y);
+    const distTo1B = Math.hypot(pickupPt.x - 63.64, pickupPt.y - 63.64);
+    const throwTo1BTime = pickupPt.t + 0.42 + distTo1B / 118;
+    const isInfieldOut = !fl.wallHit && pickupR <= 185 && throwTo1BTime <= 3.75;
+
+    if (isInfieldOut) {
+      return {
+        playType: 'groundout',
+        fair: true,
+        caughtInAir: false,
+        outcome: 'Ground Out',
+        color: '#fbbf24',
+        primaryRole: pickupDef.role,
+        interceptPos: pickupPt,
+        throwTarget: '1B',
+        throwArrivalTime: throwTo1BTime,
+        backupRoles: buildBackupTargets(pickupDef.role, pickupPt)
+      };
+    }
+
+    const isDouble = Boolean(fl.wallHit) || (pickupR >= 245 && pickupPt.t >= 3.25) || Number(fl.dist) >= 265;
+    const hitLabel = fl.wallHit
+      ? 'DOUBLE OFF WALL!'
+      : isDouble
+        ? 'Gap Double!'
+        : (Number(fl.launchAngle) || 0) < 8
+          ? pickupR < 165
+            ? 'Infield Single!'
+            : 'Hard Single!'
+          : 'Line Drive Single!';
+    const throwTarget = isDouble || pickupR >= 165 ? '2B' : '1B';
+    const tgtCoords = throwTarget === '2B' ? { x: 0, y: 127.28 } : { x: 63.64, y: 63.64 };
+    const throwArrival = pickupPt.t + 0.45 + Math.hypot(pickupPt.x - tgtCoords.x, pickupPt.y - tgtCoords.y) / 116;
+
+    return {
+      playType: 'hit',
+      fair: true,
+      caughtInAir: false,
+      outcome: hitLabel,
+      color: '#22c55e',
+      primaryRole: pickupDef.role,
+      interceptPos: pickupPt,
+      throwTarget,
+      throwArrivalTime: throwArrival,
+      backupRoles: buildBackupTargets(pickupDef.role, pickupPt)
+    };
+  }
+
   return {
     WIND_PRESETS,
     classifyContactZone,
     getParkStructureSurface,
+    compareShotAcrossParks,
+    computeFieldingPlay,
     mirrorClockLabel,
     computeSwingKinematics,
     simulateOutdoorProjectionRK4,

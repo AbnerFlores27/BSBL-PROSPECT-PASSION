@@ -95,6 +95,7 @@ test('Calibrated bat physics avoids constant 500-ft HRs on clean barrels', () =>
   });
   assert.equal(flight.isHr, true);
   assert.ok(flight.dist >= 365 && flight.dist <= 455, `Expected realistic HR dist 365-455ft, got ${flight.dist}`);
+  assert.ok(flight.carryDist / flight.dist >= 0.92, `Expected air carry (${flight.carryDist}ft) to be >= 92% of total HR distance (${flight.dist}ft), not inflate via turf roll`);
 });
 
 test('Ground balls bounce on ground and roll proportionally to exit velocity', () => {
@@ -362,3 +363,171 @@ test('All 4 newest bats + Baum Gold PermaWood pop produce distinct non-copied wa
   assert.ok(waveformDiffRatio(vandal, metal2) > 0.35, 'Victus Vandal must differ sharply from StringKing Metal 2 Pro');
   assert.ok(waveformDiffRatio(oldHick, baum) > 0.35, 'Old Hickory J143M must differ sharply from Baum Bat Gold');
 });
+
+test('Grossmont 395 CF / 17-ft RF tall fence and Granite Hills 16-ft CF black wall alter ball-wall outcomes', () => {
+  const grossmont = {
+    id: 'hs-grossmont',
+    tier: 'hs',
+    airDensity: 1.0,
+    wallDist(phi) {
+      return (phi < 0 ? 320 : 318) + Math.cos((phi / 0.785) * Math.PI * 0.5) * (phi < 0 ? 75 : 77);
+    },
+    wallHeight(phi) {
+      return phi >= 0.16 ? 17 : phi >= -0.10 ? 14 : 7.5;
+    }
+  };
+  assert.equal(grossmont.wallDist(0), 395);
+  assert.equal(grossmont.wallHeight(-0.5), 7.5);
+  assert.equal(grossmont.wallHeight(0), 14);
+  assert.equal(grossmont.wallHeight(0.45), 17);
+
+  // Low rocket line drive ~12 ft high at the 362ft gap clears LF (7.5 ft) for HR, but hits RF (17 ft) tall barrier
+  const lfLiner = Physics.simulateBattedBallRK4({
+    stadium: grossmont,
+    exitVelo: 108,
+    launchDeg: 16,
+    sprayDeg: -28,
+    backspinRpm: 1700
+  });
+  const rfLiner = Physics.simulateBattedBallRK4({
+    stadium: grossmont,
+    exitVelo: 108,
+    launchDeg: 16,
+    sprayDeg: 28,
+    backspinRpm: 1700
+  });
+  assert.equal(lfLiner.isHr, true, 'Line drive over 7.5-ft Grossmont LF wall should clear for HR');
+  assert.equal(rfLiner.isHr, false, 'Identical line drive into 17-ft Grossmont RF barrier must stay in park');
+
+  const granite = {
+    id: 'hs-granite',
+    tier: 'hs',
+    airDensity: 1.0,
+    wallDist(phi) {
+      return (phi < 0 ? 320 : 318) + Math.cos((phi / 0.785) * Math.PI * 0.5) * (phi < 0 ? 68 : 70);
+    },
+    wallHeight(phi) {
+      return phi >= -0.06 && phi <= 0.22 ? 16 : 7.5;
+    }
+  };
+  assert.equal(granite.wallDist(0), 388);
+  assert.equal(granite.wallHeight(0), 16);
+  assert.equal(granite.wallHeight(-0.5), 7.5);
+});
+
+test('Coors Field Rockpile bleachers, RF Rooftop deck, and compareShotAcrossParks work accurately', () => {
+  const coors = {
+    id: 'coors',
+    shortName: 'Coors Field',
+    wallDist(phi) {
+      return phi < 0
+        ? 347 + Math.cos((phi / 0.785) * Math.PI * 0.5) * 68
+        : 350 + Math.cos((phi / 0.785) * Math.PI * 0.5) * 65;
+    },
+    wallHeight(phi) {
+      return phi > 0.25 ? 14 : 8;
+    }
+  };
+  const rockpileHit = Physics.getParkStructureSurface(coors, 0.14, 32);
+  assert.ok(rockpileHit && rockpileHit.isSeat && rockpileHit.floorZ > 15, 'CF Rockpile bleachers must catch balls past CF wall');
+  const rooftopHit = Physics.getParkStructureSurface(coors, 0.48, 70);
+  assert.ok(rooftopHit && rooftopHit.isSecondDeck && rooftopHit.floorZ >= 36, 'RF Rooftop deck must catch upper-deck RF blasts');
+
+  const yankee = {
+    id: 'yankee',
+    shortName: 'Yankee Stadium',
+    wallDist: (phi) => (phi < 0 ? 318 + Math.cos((phi / 0.785) * Math.PI * 0.5) * 90 : 314 + Math.cos((phi / 0.785) * Math.PI * 0.5) * 94),
+    wallHeight: () => 8
+  };
+  const fenway = {
+    id: 'fenway',
+    shortName: 'Fenway Park',
+    wallDist: (phi) => (phi < 0 ? 310 + Math.cos((phi / 0.785) * Math.PI * 0.5) * 110 : 302 + Math.cos((phi / 0.785) * Math.PI * 0.5) * 118),
+    wallHeight: (phi) => (phi < -0.25 ? 37 : 6)
+  };
+  const sim = Physics.simulateBattedBallRK4({
+    stadium: yankee,
+    exitVelo: 103,
+    launchDeg: 18,
+    sprayDeg: -34,
+    backspinRpm: 1800
+  });
+  const comp = Physics.compareShotAcrossParks(sim, [yankee, fenway, coors]);
+  assert.equal(comp.totalCount, 3);
+  const vYankee = comp.verdicts.find((v) => v.id === 'yankee');
+  const vFenway = comp.verdicts.find((v) => v.id === 'fenway');
+  assert.equal(vYankee.cleared, true, '103 mph 18deg pulled liner clears Yankee 318-ft / 8-ft LF wall');
+  assert.equal(vFenway.cleared, false, 'Same low pulled liner hits Fenway 37-ft Green Monster');
+  assert.equal(vFenway.status, 'WALL');
+
+  const foulComp = Physics.compareShotAcrossParks({ fair: false, sprayDeg: -55, points: [] }, [yankee, fenway]);
+  assert.equal(foulComp.clearedCount, 0);
+  assert.equal(foulComp.verdicts[0].status, 'FOUL');
+});
+
+test('computeFieldingPlay accurately resolves air catches, groundouts to 1B, gap doubles, HR wall chases, and Vandy brick surface', () => {
+  const vandy = makeStadium('vandy', 'college', 310, 400, 330, 8);
+  const vandyWallStruct = Physics.getParkStructureSurface(vandy, -0.35, 18);
+  assert.ok(vandyWallStruct !== null && vandyWallStruct.isSeat === false, 'Vanderbilt LF 35-ft wall backs onto brick athletic complex (no Monster seats)');
+
+  const sdsu = makeStadium('sdsu', 'college', 340, 412, 340, 10);
+
+  // High routine fly to CF -> CF intercepts in air -> Fly Out
+  const cfFly = Physics.simulateBattedBallRK4({
+    stadium: sdsu,
+    exitVelo: 92,
+    launchDeg: 34,
+    sprayDeg: 2,
+    backspinRpm: 2300
+  });
+  const cfPlay = Physics.computeFieldingPlay(cfFly, sdsu);
+  assert.equal(cfPlay.playType, 'catch');
+  assert.equal(cfPlay.primaryRole, 'CF');
+  assert.equal(cfPlay.outcome, 'Fly Out');
+  assert.ok(cfPlay.interceptPos && cfPlay.interceptPos.z >= 0.45);
+
+  // Chopped grounder toward SS -> SS fields & throws to 1B in time -> Ground Out
+  const ssGrounder = Physics.simulateBattedBallRK4({
+    stadium: sdsu,
+    exitVelo: 74,
+    launchDeg: -3,
+    sprayDeg: -14,
+    backspinRpm: -500
+  });
+  const ssPlay = Physics.computeFieldingPlay(ssGrounder, sdsu);
+  assert.equal(ssPlay.playType, 'groundout');
+  assert.equal(ssPlay.outcome, 'Ground Out');
+  assert.equal(ssPlay.throwTarget, '1B');
+  assert.ok(ssPlay.throwArrivalTime <= 3.75);
+
+  // Laser shot into LCF gap (-14 deg between LF and CF) -> Gap Double! & throw to 2B
+  const gapShot = Physics.simulateBattedBallRK4({
+    stadium: sdsu,
+    exitVelo: 105,
+    launchDeg: 11,
+    sprayDeg: -14,
+    backspinRpm: 1400
+  });
+  assert.equal(gapShot.isHr, false);
+  const gapPlay = Physics.computeFieldingPlay(gapShot, sdsu);
+  assert.equal(gapPlay.playType, 'hit');
+  assert.ok(gapPlay.outcome.includes('Double'), `Expected gap double, got ${gapPlay.outcome}`);
+  assert.equal(gapPlay.throwTarget, '2B');
+
+  // Home run -> outfielder stops cleanly inside wall (wallDist - 6)
+  const hrBomb = Physics.simulateBattedBallRK4({
+    stadium: sdsu,
+    exitVelo: 108,
+    launchDeg: 28,
+    sprayDeg: 0,
+    backspinRpm: 2150
+  });
+  assert.equal(hrBomb.isHr, true);
+  const hrPlay = Physics.computeFieldingPlay(hrBomb, sdsu);
+  assert.equal(hrPlay.playType, 'homerun');
+  assert.equal(hrPlay.primaryRole, 'CF');
+  assert.ok(Math.hypot(hrPlay.interceptPos.x, hrPlay.interceptPos.y) <= sdsu.wallDist(0) - 5.9);
+});
+
+
+
