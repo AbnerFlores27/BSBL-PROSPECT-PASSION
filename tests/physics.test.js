@@ -485,6 +485,11 @@ test('computeFieldingPlay accurately resolves air catches, groundouts to 1B, gap
   assert.equal(cfPlay.primaryRole, 'CF');
   assert.equal(cfPlay.outcome, 'Fly Out');
   assert.ok(cfPlay.interceptPos && cfPlay.interceptPos.z >= 0.45);
+  assert.ok(cfPlay.fielderPos, 'Air catches should return a visible fielder set point');
+  assert.ok(
+    Math.hypot(cfPlay.interceptPos.x - cfPlay.fielderPos.x, cfPlay.interceptPos.y - cfPlay.fielderPos.y) <= 6.0,
+    'The fielder should stop within glove reach of the ball'
+  );
 
   // Chopped grounder toward SS -> SS fields & throws to 1B in time -> Ground Out
   const ssGrounder = Physics.simulateBattedBallRK4({
@@ -499,6 +504,12 @@ test('computeFieldingPlay accurately resolves air catches, groundouts to 1B, gap
   assert.equal(ssPlay.outcome, 'Ground Out');
   assert.equal(ssPlay.throwTarget, '1B');
   assert.ok(ssPlay.throwArrivalTime <= 3.75);
+  assert.ok(ssPlay.fielderPos, 'Ground pickups should return a visible fielder set point');
+  assert.ok(ssPlay.throwReleaseDelay >= 0.3, 'The fielder should secure the ball before the throw');
+  assert.ok(
+    Math.hypot(ssPlay.interceptPos.x - ssPlay.fielderPos.x, ssPlay.interceptPos.y - ssPlay.fielderPos.y) <= 5.0,
+    'A ground fielder should arrive close enough to make the pickup'
+  );
 
   // Laser shot into LCF gap (-14 deg between LF and CF) -> Gap Double! & throw to 2B
   const gapShot = Physics.simulateBattedBallRK4({
@@ -513,6 +524,7 @@ test('computeFieldingPlay accurately resolves air catches, groundouts to 1B, gap
   assert.equal(gapPlay.playType, 'hit');
   assert.ok(gapPlay.outcome.includes('Double'), `Expected gap double, got ${gapPlay.outcome}`);
   assert.equal(gapPlay.throwTarget, '2B');
+  assert.ok(gapPlay.fielderPos);
 
   // Home run -> outfielder stops cleanly inside wall (wallDist - 6)
   const hrBomb = Physics.simulateBattedBallRK4({

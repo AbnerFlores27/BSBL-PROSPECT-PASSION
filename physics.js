@@ -1521,14 +1521,39 @@
     const isFair = fl.fair !== false;
 
     const DEFENDERS = [
-      { role: '1B', x: 74, y: 92, speed: 23.0, react: 0.24, reach: 5.0, isOutfield: false },
-      { role: '2B', x: 34, y: 146, speed: 24.8, react: 0.26, reach: 5.2, isOutfield: false },
-      { role: 'SS', x: -34, y: 146, speed: 25.6, react: 0.26, reach: 5.4, isOutfield: false },
-      { role: '3B', x: -74, y: 92, speed: 23.5, react: 0.24, reach: 5.0, isOutfield: false },
-      { role: 'LF', x: -146, y: 248, speed: 26.2, react: 0.36, reach: 6.4, isOutfield: true },
-      { role: 'CF', x: 0, y: 304, speed: 27.4, react: 0.36, reach: 6.8, isOutfield: true },
-      { role: 'RF', x: 146, y: 248, speed: 26.2, react: 0.36, reach: 6.4, isOutfield: true }
+      { role: '1B', x: 74, y: 92, speed: 23.0, accel: 18.0, react: 0.24, reach: 5.0, isOutfield: false },
+      { role: '2B', x: 34, y: 146, speed: 24.8, accel: 18.0, react: 0.26, reach: 5.2, isOutfield: false },
+      { role: 'SS', x: -34, y: 146, speed: 25.6, accel: 18.0, react: 0.26, reach: 5.4, isOutfield: false },
+      { role: '3B', x: -74, y: 92, speed: 23.5, accel: 18.0, react: 0.24, reach: 5.0, isOutfield: false },
+      { role: 'LF', x: -146, y: 248, speed: 26.2, accel: 18.0, react: 0.36, reach: 6.4, isOutfield: true },
+      { role: 'CF', x: 0, y: 304, speed: 27.4, accel: 18.0, react: 0.36, reach: 6.8, isOutfield: true },
+      { role: 'RF', x: 146, y: 248, speed: 26.2, accel: 18.0, react: 0.36, reach: 6.4, isOutfield: true }
     ];
+
+    function sprintDistance(def, elapsed) {
+      const runTime = Math.max(0, elapsed - def.react);
+      const accelTime = def.speed / def.accel;
+      if (runTime <= accelTime) return 0.5 * def.accel * runTime * runTime;
+      return 0.5 * def.accel * accelTime * accelTime + def.speed * (runTime - accelTime);
+    }
+
+    function sprintTimeForDistance(def, distance) {
+      const runDist = Math.max(0, distance);
+      const accelTime = def.speed / def.accel;
+      const accelDist = 0.5 * def.accel * accelTime * accelTime;
+      if (runDist <= accelDist) return Math.sqrt((2 * runDist) / def.accel);
+      return accelTime + (runDist - accelDist) / def.speed;
+    }
+
+    function fielderSetPoint(def, ballPos, reach) {
+      const dx = ballPos.x - def.x;
+      const dy = ballPos.y - def.y;
+      const distance = Math.hypot(dx, dy);
+      const runDistance = Math.max(0, distance - reach);
+      if (distance < 0.001 || runDistance === 0) return { x: def.x, y: def.y };
+      const fraction = runDistance / distance;
+      return { x: def.x + dx * fraction, y: def.y + dy * fraction };
+    }
 
     function clampInsideWall(px, py) {
       if (typeof st.wallDist !== 'function') return { x: px, y: py };
@@ -1651,10 +1676,11 @@
           if (pt.z < 0.45 || pt.z > maxCatchZ) continue;
           const effReach = pt.z > 6.2 ? def.reach * 0.42 : def.reach * 0.84;
           const runDist = Math.hypot(pt.x - def.x, pt.y - def.y);
-          const travelAllowed = Math.max(0, pt.t - def.react) * def.speed;
+          const travelAllowed = sprintDistance(def, pt.t);
           if (travelAllowed + effReach >= runDist) {
             const clampedPt = clampInsideWall(pt.x, pt.y);
             const catchPos = { x: clampedPt.x, y: clampedPt.y, z: pt.z, t: pt.t };
+            const fielderPos = fielderSetPoint(def, catchPos, effReach);
             const la = Number(fl.launchAngle) || 20;
             const outLabel = la > 40 && ptHoriz < 220 ? 'Infield Pop-Up' : la < 19 ? 'Line Out' : 'Fly Out';
             const throwTarget = ptHoriz >= 170 ? '2B' : null;
@@ -1666,8 +1692,10 @@
               color: la > 40 && ptHoriz < 220 ? '#f87171' : '#fbbf24',
               primaryRole: def.role,
               interceptPos: catchPos,
+              fielderPos,
               throwTarget,
-              throwArrivalTime: throwTarget ? catchPos.t + 0.45 + Math.hypot(catchPos.x, catchPos.y - 127.28) / 112 : null,
+              throwReleaseDelay: 0.42,
+              throwArrivalTime: throwTarget ? catchPos.t + 0.42 + Math.hypot(catchPos.x, catchPos.y - 127.28) / 112 : null,
               backupRoles: buildBackupTargets(def.role, catchPos)
             };
           }
@@ -1687,10 +1715,17 @@
         const def = DEFENDERS[dIdx];
         if (!def.isOutfield && ptR > 192) continue;
         const runDist = Math.hypot(clampedPt.x - def.x, clampedPt.y - def.y);
-        const travelAllowed = Math.max(0, pt.t - def.react) * def.speed;
-        if (travelAllowed + def.reach * 0.75 >= runDist) {
+        const pickupReach = def.reach * 0.75;
+        const travelAllowed = sprintDistance(def, pt.t);
+        if (travelAllowed + pickupReach >= runDist) {
           pickupDef = def;
-          pickupPt = { x: clampedPt.x, y: clampedPt.y, z: pt.z, t: pt.t };
+          pickupPt = {
+            x: clampedPt.x,
+            y: clampedPt.y,
+            z: pt.z,
+            t: pt.t,
+            fielderPos: fielderSetPoint(def, clampedPt, pickupReach)
+          };
           break;
         }
       }
@@ -1704,7 +1739,7 @@
       let bestT = Infinity;
       for (let dIdx = 0; dIdx < DEFENDERS.length; dIdx++) {
         const def = DEFENDERS[dIdx];
-        const runT = def.react + Math.hypot(clampedLast.x - def.x, clampedLast.y - def.y) / def.speed;
+        const runT = def.react + sprintTimeForDistance(def, Math.hypot(clampedLast.x - def.x, clampedLast.y - def.y) - def.reach * 0.75);
         if (runT < bestT) {
           bestT = runT;
           bestDef = def;
@@ -1715,13 +1750,15 @@
         x: clampedLast.x,
         y: clampedLast.y,
         z: last.z,
-        t: Math.max(last.t, bestT)
+        t: Math.max(last.t, bestT),
+        fielderPos: fielderSetPoint(bestDef, clampedLast, bestDef.reach * 0.75)
       };
     }
 
     const pickupR = Math.hypot(pickupPt.x, pickupPt.y);
     const distTo1B = Math.hypot(pickupPt.x - 63.64, pickupPt.y - 63.64);
-    const throwTo1BTime = pickupPt.t + 0.42 + distTo1B / 118;
+    const throwReleaseDelay = 0.42;
+    const throwTo1BTime = pickupPt.t + throwReleaseDelay + distTo1B / 118;
     const isInfieldOut = !fl.wallHit && pickupR <= 185 && throwTo1BTime <= 3.75;
 
     if (isInfieldOut) {
@@ -1733,7 +1770,9 @@
         color: '#fbbf24',
         primaryRole: pickupDef.role,
         interceptPos: pickupPt,
+        fielderPos: pickupPt.fielderPos,
         throwTarget: '1B',
+        throwReleaseDelay,
         throwArrivalTime: throwTo1BTime,
         backupRoles: buildBackupTargets(pickupDef.role, pickupPt)
       };
@@ -1751,7 +1790,7 @@
           : 'Line Drive Single!';
     const throwTarget = isDouble || pickupR >= 165 ? '2B' : '1B';
     const tgtCoords = throwTarget === '2B' ? { x: 0, y: 127.28 } : { x: 63.64, y: 63.64 };
-    const throwArrival = pickupPt.t + 0.45 + Math.hypot(pickupPt.x - tgtCoords.x, pickupPt.y - tgtCoords.y) / 116;
+    const throwArrival = pickupPt.t + throwReleaseDelay + Math.hypot(pickupPt.x - tgtCoords.x, pickupPt.y - tgtCoords.y) / 116;
 
     return {
       playType: 'hit',
@@ -1761,7 +1800,9 @@
       color: '#22c55e',
       primaryRole: pickupDef.role,
       interceptPos: pickupPt,
+      fielderPos: pickupPt.fielderPos,
       throwTarget,
+      throwReleaseDelay,
       throwArrivalTime: throwArrival,
       backupRoles: buildBackupTargets(pickupDef.role, pickupPt)
     };

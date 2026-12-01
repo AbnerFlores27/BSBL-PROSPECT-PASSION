@@ -3642,13 +3642,13 @@ function buildFieldDefenders() {
   const handGeom = new THREE.SphereGeometry(0.13, 10, 8);
 
   const slots = [
-    { id: '1B', x: 68, z: -76, baseYaw: 0.36, phase: 0.2 },
-    { id: '2B', x: 34, z: -136, baseYaw: 0.18, phase: 1.1 },
-    { id: 'SS', x: -34, z: -136, baseYaw: -0.18, phase: 2.0 },
-    { id: '3B', x: -68, z: -76, baseYaw: -0.36, phase: 2.9 },
-    { id: 'LF', x: -168, z: -245, baseYaw: -0.46, phase: 3.7 },
-    { id: 'CF', x: 0, z: -305, baseYaw: 0.0, phase: 4.5 },
-    { id: 'RF', x: 168, z: -245, baseYaw: 0.46, phase: 5.3 }
+    { id: '1B', x: 74, z: -92, speed: 23.0, accel: 18.0, react: 0.24, baseYaw: 0.36, phase: 0.2 },
+    { id: '2B', x: 34, z: -146, speed: 24.8, accel: 18.0, react: 0.26, baseYaw: 0.18, phase: 1.1 },
+    { id: 'SS', x: -34, z: -146, speed: 25.6, accel: 18.0, react: 0.26, baseYaw: -0.18, phase: 2.0 },
+    { id: '3B', x: -74, z: -92, speed: 23.5, accel: 18.0, react: 0.24, baseYaw: -0.36, phase: 2.9 },
+    { id: 'LF', x: -146, z: -248, speed: 26.2, accel: 18.0, react: 0.36, baseYaw: -0.46, phase: 3.7 },
+    { id: 'CF', x: 0, z: -304, speed: 27.4, accel: 18.0, react: 0.36, baseYaw: 0.0, phase: 4.5 },
+    { id: 'RF', x: 146, z: -248, speed: 26.2, accel: 18.0, react: 0.36, baseYaw: 0.46, phase: 5.3 }
   ];
 
   const lockRingGeom = new THREE.RingGeometry(2.0, 2.75, 24);
@@ -3768,6 +3768,10 @@ function buildFieldDefenders() {
       tFore,
       baseX: s.x,
       baseZ: s.z,
+      runSpeed: s.speed,
+      runAccel: s.accel,
+      react: s.react,
+      runSpeedNow: 0,
       baseYaw: s.baseYaw,
       phase: s.phase,
       stridePhase: 0,
@@ -7613,33 +7617,49 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
     let isThrowingNow = false;
     let ballPickedUp = false;
     if (showFielders && inFlight && fp && fp.interceptPos && !fl.isHr && fp.playType !== 'foul') {
-      if (playT >= fp.interceptPos.t) {
-        ballPickedUp = true;
-      }
-      if (fp.throwTarget && fp.throwArrivalTime) {
-        const tRelease = fp.interceptPos.t + 0.16;
-        const tArrive = fp.throwArrivalTime;
-        if (playT >= tRelease && playT <= tArrive) {
-          isThrowingNow = true;
-          const u = clamp((playT - tRelease) / Math.max(0.18, tArrive - tRelease), 0, 1);
-          const sx = fp.interceptPos.x;
-          const sz = -fp.interceptPos.y;
-          const ex = fp.throwTarget === '2B' ? 0 : 63.64;
-          const ez = fp.throwTarget === '2B' ? -127.28 : -63.64;
-          const throwDist = Math.hypot(ex - sx, ez - sz);
-          const arcH = clamp(throwDist * 0.042, 2.2, 11.0);
-          throwBallMesh.visible = true;
-          throwBallMesh.position.set(
-            THREE.MathUtils.lerp(sx, ex, u),
-            THREE.MathUtils.lerp(4.1, 3.6, u) + Math.sin(u * Math.PI) * arcH,
-            THREE.MathUtils.lerp(sz, ez, u)
-          );
-          throwBallMesh.rotation.x -= dt * 38;
-          throwBallMesh.rotation.z += dt * 16;
-        }
+      const pickupTime = fp.interceptPos.t;
+      const releaseDelay = fp.throwReleaseDelay == null ? 0.42 : fp.throwReleaseDelay;
+      const releaseTime = pickupTime + releaseDelay;
+      ballPickedUp = playT >= pickupTime;
+
+      if (ballPickedUp && playT < (fp.throwTarget ? releaseTime : pickupTime + 0.8)) {
+        const holder = fieldDefenders.defenders.find((item) => item.id === fp.primaryRole);
+        const gather = clamp((playT - pickupTime) / Math.min(0.28, releaseDelay), 0, 1);
+        const heldY = fp.playType === 'catch'
+          ? clamp(fp.interceptPos.z + 0.55, 3.0, 6.4)
+          : 1.65;
+        const gloveX = holder ? holder.root.position.x + Math.cos(holder.root.rotation.y) * 0.86 : fp.interceptPos.x;
+        const gloveZ = holder ? holder.root.position.z - Math.sin(holder.root.rotation.y) * 0.86 : -fp.interceptPos.y;
+        throwBallMesh.visible = true;
+        throwBallMesh.position.set(
+          THREE.MathUtils.lerp(fp.interceptPos.x, gloveX, gather),
+          THREE.MathUtils.lerp(Math.max(0.3, fp.interceptPos.z), heldY, gather),
+          THREE.MathUtils.lerp(-fp.interceptPos.y, gloveZ, gather)
+        );
+        throwBallMesh.rotation.x -= dt * 38;
+        throwBallMesh.rotation.z += dt * 16;
+      } else if (fp.throwTarget && fp.throwArrivalTime && playT >= releaseTime && playT <= fp.throwArrivalTime) {
+        isThrowingNow = true;
+        const u = clamp((playT - releaseTime) / Math.max(0.18, fp.throwArrivalTime - releaseTime), 0, 1);
+        const sx = fp.interceptPos.x;
+        const sz = -fp.interceptPos.y;
+        const ex = fp.throwTarget === '2B' ? 0 : 63.64;
+        const ez = fp.throwTarget === '2B' ? -127.28 : -63.64;
+        const throwDist = Math.hypot(ex - sx, ez - sz);
+        const arcH = clamp(throwDist * 0.042, 2.2, 11.0);
+        throwBallMesh.visible = true;
+        throwBallMesh.position.set(
+          THREE.MathUtils.lerp(sx, ex, u),
+          THREE.MathUtils.lerp(4.1, 3.6, u) + Math.sin(u * Math.PI) * arcH,
+          THREE.MathUtils.lerp(sz, ez, u)
+        );
+        throwBallMesh.rotation.x -= dt * 38;
+        throwBallMesh.rotation.z += dt * 16;
       }
     }
-    if (!isThrowingNow) {
+    const isSecuringBall = showFielders && inFlight && fp && fp.interceptPos && !fl.isHr && fp.playType !== 'foul' &&
+      ballPickedUp && playT < (fp.throwTarget ? fp.interceptPos.t + (fp.throwReleaseDelay == null ? 0.42 : fp.throwReleaseDelay) : fp.interceptPos.t + 0.8);
+    if (!isThrowingNow && !isSecuringBall) {
       throwBallMesh.visible = false;
     }
 
@@ -7660,8 +7680,9 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
 
       if (inFlight) {
         if (fp && fp.interceptPos) {
-          chaseX = fp.interceptPos.x;
-          chaseZ = -fp.interceptPos.y;
+          const fielderPos = fp.fielderPos || fp.interceptPos;
+          chaseX = fielderPos.x;
+          chaseZ = -fielderPos.y;
           bestIdx = defList.findIndex((item) => item.id === fp.primaryRole);
         } else {
           const curSpec = stadiumSpecs[curStadiumId] || stadiumSpecs.sdsu;
@@ -7707,9 +7728,14 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
           if (isPrimary) {
             targetX = chaseX;
             targetZ = chaseZ;
-            const distRem = Math.hypot(targetX - d.root.position.x, targetZ - d.root.position.z);
-            if (fp && fp.interceptPos && fp.interceptPos.t > playT + 0.04) {
-              maxSpeed = clamp(distRem / Math.max(0.12, fp.interceptPos.t - playT), 16.0, 29.0);
+            if (fp && fp.interceptPos && d.runSpeed != null) {
+              if (playT <= d.react) {
+                d.runSpeedNow = 0;
+                maxSpeed = 0;
+              } else {
+                d.runSpeedNow = Math.min(d.runSpeed, d.runSpeedNow + d.runAccel * dt * 1.05);
+                maxSpeed = d.runSpeedNow;
+              }
             } else {
               maxSpeed = i >= 4 ? 27.0 : 24.5;
             }
@@ -7759,14 +7785,25 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
         }
         d.root.position.y = THREE.MathUtils.damp(d.root.position.y, leapLift, 16.0, dt);
 
+        const pickupTime = fp && fp.interceptPos ? fp.interceptPos.t : Infinity;
+        const releaseDelay = fp && fp.throwReleaseDelay != null ? fp.throwReleaseDelay : 0.42;
         const isThrowPose =
           isPrimary &&
           inFlight &&
           fp &&
           fp.throwTarget &&
           fp.interceptPos &&
-          playT >= fp.interceptPos.t &&
-          playT <= fp.interceptPos.t + 0.55;
+          playT >= pickupTime + releaseDelay &&
+          playT <= pickupTime + releaseDelay + 0.32;
+        const isFieldingPose =
+          isPrimary &&
+          inFlight &&
+          fp &&
+          fp.interceptPos &&
+          fp.playType !== 'homerun' &&
+          fp.playType !== 'foul' &&
+          playT >= pickupTime - 0.22 &&
+          playT < pickupTime + releaseDelay;
 
         const isMoving = speedNow > 2.0 && !isThrowPose;
         if (isThrowPose) {
@@ -7774,7 +7811,7 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
           const ez = fp.throwTarget === '2B' ? -127.28 : -63.64;
           const throwYaw = Math.atan2(ex - d.root.position.x, ez - d.root.position.z);
           d.root.rotation.y = THREE.MathUtils.damp(d.root.rotation.y, throwYaw, 18.0, dt);
-          const throwPhase = clamp((playT - fp.interceptPos.t) / 0.35, 0, 1);
+          const throwPhase = clamp((playT - pickupTime - releaseDelay) / 0.32, 0, 1);
           const armSwing = throwPhase < 0.45 ? -2.2 : THREE.MathUtils.lerp(-2.2, 1.45, (throwPhase - 0.45) / 0.55);
           d.upper.rotation.x = THREE.MathUtils.damp(d.upper.rotation.x, throwPhase < 0.45 ? -0.1 : 0.34, 16.0, dt);
           d.lHip.rotation.x = THREE.MathUtils.damp(d.lHip.rotation.x, -0.35, 12.0, dt);
@@ -7782,7 +7819,19 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
           d.lKnee.rotation.x = THREE.MathUtils.damp(d.lKnee.rotation.x, 0.25, 12.0, dt);
           d.rKnee.rotation.x = THREE.MathUtils.damp(d.rKnee.rotation.x, 0.25, 12.0, dt);
           d.gloveArm.rotation.x = THREE.MathUtils.damp(d.gloveArm.rotation.x, 0.55, 14.0, dt);
+          d.gFore.rotation.x = THREE.MathUtils.damp(d.gFore.rotation.x, 0.56, 14.0, dt);
           d.throwArm.rotation.x = THREE.MathUtils.damp(d.throwArm.rotation.x, armSwing, 20.0, dt);
+        } else if (isFieldingPose) {
+          const isGroundPickup = fp.playType !== 'catch';
+          d.upper.rotation.x = THREE.MathUtils.damp(d.upper.rotation.x, isGroundPickup ? 0.58 : -0.12, 14.0, dt);
+          d.lHip.rotation.x = THREE.MathUtils.damp(d.lHip.rotation.x, isGroundPickup ? 0.48 : -0.08, 12.0, dt);
+          d.rHip.rotation.x = THREE.MathUtils.damp(d.rHip.rotation.x, isGroundPickup ? 0.48 : -0.08, 12.0, dt);
+          d.lKnee.rotation.x = THREE.MathUtils.damp(d.lKnee.rotation.x, isGroundPickup ? 0.88 : 0.16, 12.0, dt);
+          d.rKnee.rotation.x = THREE.MathUtils.damp(d.rKnee.rotation.x, isGroundPickup ? 0.88 : 0.16, 12.0, dt);
+          const gloveReach = isGroundPickup ? 1.08 : fp.interceptPos.z > 5.4 ? -2.05 : -1.45;
+          d.gloveArm.rotation.x = THREE.MathUtils.damp(d.gloveArm.rotation.x, gloveReach, 16.0, dt);
+          d.gFore.rotation.x = THREE.MathUtils.damp(d.gFore.rotation.x, 0.22, 16.0, dt);
+          d.throwArm.rotation.x = THREE.MathUtils.damp(d.throwArm.rotation.x, 0.45, 12.0, dt);
         } else if (isCloseWallLeap) {
           d.upper.rotation.x = THREE.MathUtils.damp(d.upper.rotation.x, -0.18, 12.0, dt);
           d.lHip.rotation.x = THREE.MathUtils.damp(d.lHip.rotation.x, 0.32, 12.0, dt);
@@ -7790,6 +7839,7 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
           d.lKnee.rotation.x = THREE.MathUtils.damp(d.lKnee.rotation.x, -0.34, 12.0, dt);
           d.rKnee.rotation.x = THREE.MathUtils.damp(d.rKnee.rotation.x, 0.42, 12.0, dt);
           d.gloveArm.rotation.x = THREE.MathUtils.damp(d.gloveArm.rotation.x, -2.35, 16.0, dt);
+          d.gFore.rotation.x = THREE.MathUtils.damp(d.gFore.rotation.x, 0.56, 12.0, dt);
           d.throwArm.rotation.x = THREE.MathUtils.damp(d.throwArm.rotation.x, 0.48, 12.0, dt);
         } else if (isMoving) {
           d.stridePhase += dt * clamp(speedNow * 0.72, 7.5, 16.0);
@@ -7804,6 +7854,7 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
           d.rKnee.rotation.x = 0.18 + Math.max(0, sw) * 0.68;
           const gloveLift = isPrimary && distLeft < 9 && !isDeepOverFence ? -0.92 : sw * 0.56 + 0.35;
           d.gloveArm.rotation.x = THREE.MathUtils.damp(d.gloveArm.rotation.x, gloveLift, 11.0, dt);
+          d.gFore.rotation.x = THREE.MathUtils.damp(d.gFore.rotation.x, 0.56, 11.0, dt);
           d.throwArm.rotation.x = THREE.MathUtils.damp(d.throwArm.rotation.x, -sw * 0.56 + 0.35, 11.0, dt);
         } else if (inFlight) {
           const trackYaw = Math.atan2(fxWorld - d.root.position.x, fzWorld - d.root.position.z);
@@ -7816,8 +7867,10 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
           d.rKnee.rotation.x = THREE.MathUtils.damp(d.rKnee.rotation.x, -0.22, 9.0, dt);
           const readyGlove = isPrimary && !isDeepOverFence ? -0.68 : 0.68;
           d.gloveArm.rotation.x = THREE.MathUtils.damp(d.gloveArm.rotation.x, readyGlove, 9.0, dt);
+          d.gFore.rotation.x = THREE.MathUtils.damp(d.gFore.rotation.x, 0.56, 9.0, dt);
           d.throwArm.rotation.x = THREE.MathUtils.damp(d.throwArm.rotation.x, 0.62, 9.0, dt);
         } else {
+          d.runSpeedNow = 0;
           d.root.rotation.y = THREE.MathUtils.damp(d.root.rotation.y, d.baseYaw, 6.0, dt);
           d.upper.rotation.x = THREE.MathUtils.damp(d.upper.rotation.x, 0.26, 6.0, dt);
           d.upper.rotation.y = THREE.MathUtils.damp(d.upper.rotation.y, Math.sin(nowSec * 1.45 + d.phase) * 0.04, 6.0, dt);
@@ -7826,6 +7879,7 @@ export function createStadium3DEngine(canvas, batSpecs, stadiumSpecs) {
           d.lKnee.rotation.x = THREE.MathUtils.damp(d.lKnee.rotation.x, -0.28, 8.0, dt);
           d.rKnee.rotation.x = THREE.MathUtils.damp(d.rKnee.rotation.x, -0.28, 8.0, dt);
           d.gloveArm.rotation.x = THREE.MathUtils.damp(d.gloveArm.rotation.x, 0.68, 8.0, dt);
+          d.gFore.rotation.x = THREE.MathUtils.damp(d.gFore.rotation.x, 0.56, 8.0, dt);
           d.throwArm.rotation.x = THREE.MathUtils.damp(d.throwArm.rotation.x, 0.62, 8.0, dt);
         }
       }
