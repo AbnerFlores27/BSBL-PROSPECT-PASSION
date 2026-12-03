@@ -1453,7 +1453,20 @@ app.use('/vendor/three', express.static(path.join(__dirname, 'node_modules', 'th
 app.use(express.static(__dirname));
 
 app.use('/api', (err, _req, res, _next) => {
-  console.error('API Error:', { code: err.code || 'UNKNOWN', message: err.message || 'Unknown error' });
+  const errorCode = String(err && err.code ? err.code : '');
+  const errorMessage = String(err && err.message ? err.message : 'Unknown error');
+  const databaseUnavailable =
+    ['28000', '28P01', 'ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'ENOTFOUND'].includes(errorCode) ||
+    /endpoint has been disabled/i.test(errorMessage);
+
+  if (databaseUnavailable) {
+    console.error('Account storage unavailable:', { code: errorCode || 'UNKNOWN', message: errorMessage });
+    return res.status(503).json({
+      error: 'Account storage is temporarily unavailable. The site could not reach saved accounts, and existing accounts were not erased. Please try again shortly.'
+    });
+  }
+
+  console.error('API Error:', { code: errorCode || 'UNKNOWN', message: errorMessage });
   res.status(500).json({ error: 'Something went wrong on the server. Please try again.' });
 });
 
