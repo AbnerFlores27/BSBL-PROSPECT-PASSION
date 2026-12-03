@@ -3,13 +3,25 @@
    local file persistence (.diamondiq-store.json) when DATABASE_URL is unset. */
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
 const { Pool } = require('pg');
 const { SCENARIOS } = require('./data');
 
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
-const LOCAL_STORE_PATH = path.join(__dirname, '.diamondiq-store.json');
+
+function resolveLocalStorePath() {
+  const localPath = path.join(__dirname, '.diamondiq-store.json');
+  try {
+    fs.accessSync(__dirname, fs.constants.W_OK);
+    return localPath;
+  } catch {
+    return path.join(os.tmpdir(), '.diamondiq-store.json');
+  }
+}
+
+const LOCAL_STORE_PATH = resolveLocalStorePath();
 
 function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');
@@ -75,7 +87,7 @@ function sanitizePreferences(raw) {
 function createLocalStore() {
   let nextUserId = 1;
   let nextEntryId = 1;
-  let users = []; // { id, username, email, passwordHash, authProvider, googleUid, createdAt }
+  let users = []; // { id, username, email, passwordHash, authProvider, createdAt }
   const sessions = new Map(); // token -> { token, userId, expiresAt }
   const scenarios = SCENARIOS.map((s) => ({ ...s }));
   let playbookEntries = []; // { id, userId, title, body, rating, createdAt, updatedAt }
@@ -144,20 +156,6 @@ function createLocalStore() {
     };
   }
 
-  function makeUniqueUsername(preferred, fallbackEmail) {
-    const rawBase = String(preferred || fallbackEmail.split('@')[0] || 'player')
-      .replace(/[^a-zA-Z0-9_-]/g, '_')
-      .replace(/^_+|_+$/g, '')
-      .slice(0, 22);
-    const base = rawBase.length >= 3 ? rawBase : `player_${Date.now().toString().slice(-4)}`;
-    let candidate = base;
-    let suffix = 1;
-    while (users.some((u) => u.username.toLowerCase() === candidate.toLowerCase())) {
-      candidate = `${base.slice(0, 24)}_${suffix++}`;
-    }
-    return candidate;
-  }
-
   return {
     mode: 'local-file',
     async ensureReady() {
@@ -168,10 +166,12 @@ function createLocalStore() {
       const normUser = username.trim().toLowerCase();
       const normEmail = email.trim().toLowerCase();
       const conflict = users.find(
-        (u) => u.username.toLowerCase() === normUser || u.email.toLowerCase() === normEmail
+        (u) =>
+          String(u?.username || '').toLowerCase() === normUser ||
+          String(u?.email || '').toLowerCase() === normEmail
       );
       if (conflict) {
-        const field = conflict.email.toLowerCase() === normEmail ? 'email' : 'username';
+        const field = String(conflict.email || '').toLowerCase() === normEmail ? 'email' : 'username';
         const err = new Error(`That ${field} is already taken.`);
         err.code = 'CONFLICT';
         throw err;
@@ -182,7 +182,6 @@ function createLocalStore() {
         email: normEmail,
         passwordHash: hashPassword(password),
         authProvider: 'password',
-        googleUid: null,
         onboardingSkipped: false,
         preferences: sanitizePreferences(preferences),
         createdAt: new Date().toISOString()
@@ -192,43 +191,12 @@ function createLocalStore() {
       return toPublicUser(user);
     },
 
-    async upsertGoogleUser({ uid, email, displayName }) {
-      const normEmail = String(email || '').trim().toLowerCase();
-      if (!uid || !normEmail) {
-        const err = new Error('Google account missing email or user ID.');
-        err.code = 'INVALID';
-        throw err;
-      }
-      let existing = users.find(
-        (u) => (u.googleUid && u.googleUid === uid) || u.email.toLowerCase() === normEmail
-      );
-      if (existing) {
-        if (!existing.googleUid) {
-          existing.googleUid = uid;
-          saveToDisk();
-        }
-        return { user: toPublicUser(existing), isNewUser: false };
-      }
-      const user = {
-        id: nextUserId++,
-        username: makeUniqueUsername(displayName, normEmail),
-        email: normEmail,
-        passwordHash: hashPassword(crypto.randomBytes(24).toString('hex')),
-        authProvider: 'google',
-        googleUid: uid,
-        onboardingSkipped: false,
-        preferences: sanitizePreferences({}),
-        createdAt: new Date().toISOString()
-      };
-      users.push(user);
-      saveToDisk();
-      return { user: toPublicUser(user), isNewUser: true };
-    },
-
     async verifyUserCredentials(identifier, password) {
       const needle = identifier.trim().toLowerCase();
       const user = users.find(
-        (u) => u.username.toLowerCase() === needle || u.email.toLowerCase() === needle
+        (u) =>
+          String(u?.username || '').toLowerCase() === needle ||
+          String(u?.email || '').toLowerCase() === needle
       );
       if (!user || !verifyPassword(password, user.passwordHash)) {
         return null;
@@ -277,7 +245,9 @@ function createLocalStore() {
       if (!user) return null;
       if (typeof username === 'string' && username.trim()) {
         const cleanU = username.trim();
-        const taken = users.find((u) => u.id !== userId && u.username.toLowerCase() === cleanU.toLowerCase());
+        const taken = users.find(
+          (u) => u.id !== userId && String(u?.username || '').toLowerCase() === cleanU.toLowerCase()
+        );
         if (taken) {
           const err = new Error('That username is already taken.');
           err.code = 'CONFLICT';
@@ -287,7 +257,9 @@ function createLocalStore() {
       }
       if (typeof email === 'string' && email.trim()) {
         const cleanE = email.trim().toLowerCase();
-        const taken = users.find((u) => u.id !== userId && u.email.toLowerCase() === cleanE);
+        const taken = users.find(
+          (u) => u.id !== userId && String(u?.email || '').toLowerCase() === cleanE
+        );
         if (taken) {
           const err = new Error('That email is already taken.');
           err.code = 'CONFLICT';
@@ -487,16 +459,38 @@ function createLocalStore() {
 /* =========================================================
    PostgreSQL Store (when DATABASE_URL is configured)
    ========================================================= */
+function resolvePgSslOption(connectionString, override) {
+  if (override === 'disable') return false;
+  if (override === 'noverify') return { rejectUnauthorized: false };
+  try {
+    const parsed = new URL(connectionString);
+    const sslmode = (parsed.searchParams.get('sslmode') || '').toLowerCase();
+    if (sslmode === 'disable') return false;
+    if (sslmode) return { rejectUnauthorized: false };
+    const host = (parsed.hostname || '').toLowerCase();
+    const isLocalHost =
+      !host || host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === 'helium';
+    return isLocalHost ? false : { rejectUnauthorized: false };
+  } catch {
+    return { rejectUnauthorized: false };
+  }
+}
+
 function createPostgresStore(connectionString) {
-  const pool = new Pool({
+  let usingSsl = resolvePgSslOption(connectionString);
+  let pool = new Pool({
     connectionString,
+    ssl: usingSsl,
     max: 10,
     connectionTimeoutMillis: 10000
   });
 
-  pool.on('error', (err) => {
-    console.error('Unexpected PostgreSQL pool error:', err);
-  });
+  const attachPoolHandlers = (targetPool) => {
+    targetPool.on('error', (err) => {
+      console.error('Unexpected PostgreSQL pool error:', err);
+    });
+  };
+  attachPoolHandlers(pool);
 
   let initPromise = null;
   let sessionTokenColumn = 'token_hash';
@@ -516,10 +510,36 @@ function createPostgresStore(connectionString) {
         preferences_json JSONB NOT NULL DEFAULT '{}'::jsonb,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS username_normalized TEXT;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS email_normalized TEXT;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash TEXT;
       ALTER TABLE users ADD COLUMN IF NOT EXISTS auth_provider TEXT NOT NULL DEFAULT 'password';
-      ALTER TABLE users ADD COLUMN IF NOT EXISTS google_uid TEXT;
       ALTER TABLE users ADD COLUMN IF NOT EXISTS onboarding_skipped BOOLEAN NOT NULL DEFAULT FALSE;
       ALTER TABLE users ADD COLUMN IF NOT EXISTS preferences_json JSONB NOT NULL DEFAULT '{}'::jsonb;
+      UPDATE users SET username_normalized = LOWER(username) WHERE username_normalized IS NULL AND username IS NOT NULL;
+      UPDATE users SET email_normalized = LOWER(email) WHERE email_normalized IS NULL AND email IS NOT NULL;
+      DO $$
+      BEGIN
+        CREATE UNIQUE INDEX IF NOT EXISTS users_username_normalized_uidx ON users (username_normalized);
+      EXCEPTION WHEN unique_violation THEN
+        CREATE INDEX IF NOT EXISTS users_username_normalized_idx ON users (username_normalized);
+      END $$;
+      DO $$
+      BEGIN
+        CREATE UNIQUE INDEX IF NOT EXISTS users_email_normalized_uidx ON users (email_normalized);
+      EXCEPTION WHEN unique_violation THEN
+        CREATE INDEX IF NOT EXISTS users_email_normalized_idx ON users (email_normalized);
+      END $$;
+      DO $$
+      BEGIN
+        PERFORM setval(
+          pg_get_serial_sequence('users', 'id'),
+          GREATEST(COALESCE((SELECT MAX(id) FROM users), 1), 1),
+          EXISTS (SELECT 1 FROM users)
+        );
+      EXCEPTION WHEN OTHERS THEN
+        NULL;
+      END $$;
       CREATE TABLE IF NOT EXISTS sessions (
         token_hash CHAR(64) PRIMARY KEY,
         user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -581,9 +601,12 @@ function createPostgresStore(connectionString) {
        WHERE table_schema = current_schema() AND table_name = 'sessions'
          AND column_name IN ('token', 'token_hash')`
     );
-    sessionTokenColumn = sessionColumns.rows.some((row) => row.column_name === 'token_hash')
-      ? 'token_hash'
-      : 'token';
+    const hasTokenHash = sessionColumns.rows.some((row) => row.column_name === 'token_hash');
+    const hasPlainToken = sessionColumns.rows.some((row) => row.column_name === 'token');
+    sessionTokenColumn = hasTokenHash ? 'token_hash' : 'token';
+    if (hasTokenHash && hasPlainToken) {
+      await pool.query('ALTER TABLE sessions ALTER COLUMN token DROP NOT NULL').catch(() => {});
+    }
 
     for (const s of SCENARIOS) {
       await pool.query(
@@ -654,21 +677,6 @@ function createPostgresStore(connectionString) {
     };
   }
 
-  async function buildUniquePgUsername(preferred, email) {
-    const rawBase = String(preferred || email.split('@')[0] || 'player')
-      .replace(/[^a-zA-Z0-9_-]/g, '_')
-      .replace(/^_+|_+$/g, '')
-      .slice(0, 22);
-    const base = rawBase.length >= 3 ? rawBase : `player_${Date.now().toString().slice(-4)}`;
-    let candidate = base;
-    let suffix = 1;
-    while (true) {
-      const check = await pool.query('SELECT 1 FROM users WHERE LOWER(username) = LOWER($1)', [candidate]);
-      if (check.rows.length === 0) return candidate;
-      candidate = `${base.slice(0, 24)}_${suffix++}`;
-    }
-  }
-
   function storedSessionToken(token) {
     return sessionTokenColumn === 'token_hash'
       ? crypto.createHash('sha256').update(token).digest('hex')
@@ -679,7 +687,27 @@ function createPostgresStore(connectionString) {
     mode: 'postgres',
     async ensureReady() {
       if (!initPromise) {
-        initPromise = initSchemaAndSeed().catch((err) => {
+        initPromise = initSchemaAndSeed().catch(async (err) => {
+          const msg = String(err?.message || '');
+          const sslRejected = /does not support SSL/i.test(msg);
+          const sslRequired = /pg_hba\.conf.*no encryption|SSL\/TLS required|self[- ]signed certificate|SELF_SIGNED_CERT_IN_CHAIN/i.test(msg);
+          if ((sslRejected && usingSsl !== false) || (sslRequired && usingSsl === false)) {
+            try {
+              await pool.end().catch(() => {});
+              usingSsl = sslRejected ? false : { rejectUnauthorized: false };
+              pool = new Pool({
+                connectionString,
+                ssl: usingSsl,
+                max: 10,
+                connectionTimeoutMillis: 10000
+              });
+              attachPoolHandlers(pool);
+              return await initSchemaAndSeed();
+            } catch (retryErr) {
+              initPromise = null;
+              throw retryErr;
+            }
+          }
           initPromise = null;
           throw err;
         });
@@ -697,7 +725,7 @@ function createPostgresStore(connectionString) {
         [cleanUser, normEmail]
       );
       if (existing.rows.length > 0) {
-        const field = existing.rows[0].email.toLowerCase() === normEmail ? 'email' : 'username';
+        const field = String(existing.rows[0].email || '').toLowerCase() === normEmail ? 'email' : 'username';
         const err = new Error(`That ${field} is already taken.`);
         err.code = 'CONFLICT';
         throw err;
@@ -729,75 +757,6 @@ function createPostgresStore(connectionString) {
         onboardingSkipped: Boolean(r.onboarding_skipped),
         preferences: sanitizePreferences(r.preferences_json),
         createdAt: r.created_at
-      };
-    },
-
-    async upsertGoogleUser({ uid, email, displayName }) {
-      await this.ensureReady();
-      const normEmail = String(email || '').trim().toLowerCase();
-      if (!uid || !normEmail) {
-        const err = new Error('Google account missing email or user ID.');
-        err.code = 'INVALID';
-        throw err;
-      }
-      const existing = await pool.query(
-        `SELECT u.id, u.username, u.email, u.auth_provider, u.google_uid, u.onboarding_skipped, u.preferences_json, u.created_at,
-                (op.user_id IS NOT NULL) AS has_onboarding
-         FROM users u
-         LEFT JOIN onboarding_profiles op ON op.user_id = u.id
-         WHERE u.google_uid = $1 OR LOWER(u.email) = LOWER($2)
-         LIMIT 1`,
-        [uid, normEmail]
-      );
-      if (existing.rows.length > 0) {
-        const r = existing.rows[0];
-        if (!r.google_uid) {
-          await pool.query('UPDATE users SET google_uid = $1 WHERE id = $2', [uid, r.id]);
-        }
-        return {
-          user: {
-            id: r.id,
-            username: r.username,
-            email: r.email,
-            authProvider: r.auth_provider || 'google',
-            hasOnboarding: Boolean(r.has_onboarding),
-            onboardingSkipped: Boolean(r.onboarding_skipped),
-            preferences: sanitizePreferences(r.preferences_json),
-            createdAt: r.created_at
-          },
-          isNewUser: false
-        };
-      }
-      const uniqueUsername = await buildUniquePgUsername(displayName, normEmail);
-      const res = await pool.query(
-        `INSERT INTO users (
-           username, username_normalized, email, email_normalized,
-           password_hash, auth_provider, google_uid, onboarding_skipped, preferences_json
-         )
-         VALUES ($1, $2, $3, $4, $5, 'google', $6, FALSE, '{}'::jsonb)
-         RETURNING id, username, email, auth_provider, onboarding_skipped, preferences_json, created_at`,
-        [
-          uniqueUsername,
-          uniqueUsername.toLowerCase(),
-          normEmail,
-          normEmail,
-          hashPassword(crypto.randomBytes(24).toString('hex')),
-          uid
-        ]
-      );
-      const r = res.rows[0];
-      return {
-        user: {
-          id: r.id,
-          username: r.username,
-          email: r.email,
-          authProvider: r.auth_provider || 'google',
-          hasOnboarding: false,
-          onboardingSkipped: Boolean(r.onboarding_skipped),
-          preferences: sanitizePreferences(r.preferences_json),
-          createdAt: r.created_at
-        },
-        isNewUser: true
       };
     },
 
